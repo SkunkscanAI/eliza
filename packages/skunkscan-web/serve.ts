@@ -27,6 +27,12 @@ if (!existsSync(join(DIST_DIR, "index.html"))) {
   process.exit(1);
 }
 
+// The site lives at this origin. Any request that arrives on a Railway-
+// generated hostname (*.up.railway.app - the pre-custom-domain address) is
+// sent here permanently, same path and query.
+const CANONICAL_ORIGIN = "https://skunkscan.net";
+const RAILWAY_HOST_SUFFIX = ".up.railway.app";
+
 Bun.serve({
   port: PORT,
   hostname: "0.0.0.0",
@@ -34,8 +40,17 @@ Bun.serve({
     const url = new URL(req.url);
     const pathname = decodeURIComponent(url.pathname);
 
+    // Railway's healthcheck must keep getting a 200 on whatever host it uses,
+    // so /health is exempt from the redirect.
     if (pathname === "/health") {
       return new Response("ok", { status: 200 });
+    }
+
+    if (url.hostname.toLowerCase().endsWith(RAILWAY_HOST_SUFFIX)) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: `${CANONICAL_ORIGIN}${url.pathname}${url.search}` },
+      });
     }
 
     const candidatePath = resolve(join(DIST_DIR, pathname));
