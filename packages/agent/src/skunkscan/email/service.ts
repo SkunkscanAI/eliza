@@ -1,11 +1,12 @@
 /**
- * SkunkScan's own transactional email service - plain SMTP via nodemailer or
- * SendGrid's HTTP API, driven entirely by env vars. Same two libraries as
- * @elizaos/cloud-shared's EmailService, deliberately reimplemented small here
- * rather than importing that package wholesale - see auth/schema.ts's header
- * comment and this milestone's own PR 1 investigation for why (cloud-shared is
- * built for Cloudflare Workers + a completely different database, and
- * importing it would drag in ~245 unrelated service modules).
+ * SkunkScan's own transactional email service - Resend's HTTPS API, plain SMTP
+ * via nodemailer, or SendGrid's HTTP API, driven entirely by env vars. The
+ * SMTP and SendGrid paths use the same two libraries as @elizaos/cloud-
+ * shared's EmailService, deliberately reimplemented small here rather than
+ * importing that package wholesale - see auth/schema.ts's header comment and
+ * this milestone's own PR 1 investigation for why (cloud-shared is built for
+ * Cloudflare Workers + a completely different database, and importing it
+ * would drag in ~245 unrelated service modules).
  *
  * Env vars are SkunkScan-prefixed (SKUNKSCAN_SENDGRID_API_KEY, not
  * SENDGRID_API_KEY) deliberately, not just to avoid a naming collision -
@@ -16,14 +17,18 @@
  * wrong for this product) if the two ever ran with a shared environment.
  *
  * Provider choice (first match wins):
- *   1. SMTP, when SKUNKSCAN_SMTP_HOST, SKUNKSCAN_SMTP_PORT and
+ *   1. Resend HTTPS API, when SKUNKSCAN_RESEND_API_KEY is set. Preferred
+ *      because Railway's Hobby plan blocks outbound SMTP (ports 25/465/587) -
+ *      SMTP sends there just time out (ETIMEDOUT, command CONN) - while an
+ *      HTTPS call on 443 is allowed. No new dependency: plain fetch.
+ *   2. SMTP, when SKUNKSCAN_SMTP_HOST, SKUNKSCAN_SMTP_PORT and
  *      SKUNKSCAN_SMTP_PASSWORD are all set. SKUNKSCAN_SMTP_USERNAME defaults
  *      to "apikey", which is SendGrid-specific - set it for any other
- *      provider (Resend uses "resend").
- *   2. SendGrid's HTTP API, when SKUNKSCAN_SENDGRID_API_KEY is set.
- *   3. Neither: sending is disabled and logged.
- * So leaving a SendGrid key in the environment is harmless once SMTP is
- * configured - SMTP simply wins.
+ *      provider (Resend's SMTP uses "resend").
+ *   3. SendGrid's HTTP API, when SKUNKSCAN_SENDGRID_API_KEY is set.
+ *   4. None: sending is disabled and logged.
+ * Leftover variables for a lower-priority provider are harmless - the
+ * higher-priority one simply wins.
  *
  * Sender identity: SKUNKSCAN_EMAIL_FROM (then SKUNKSCAN_SENDGRID_FROM_EMAIL,
  * then SKUNKSCAN_SMTP_FROM) overrides DEFAULT_FROM_EMAIL, and
@@ -48,6 +53,12 @@ export type SendEmailOptions = {
 const DEFAULT_FROM_EMAIL = "noreply@skunkscan.net";
 const DEFAULT_REPLY_TO = "support@skunkscan.net";
 
+const DEFAULT_RESEND_API_URL = "https://api.resend.com/emails";
+
+// How long a Resend call may take. forgot-password awaits send(), so without
+// a ceiling a slow/blackholed connection would hang that request.
+const RESEND_REQUEST_TIMEOUT_MS = 10_000;
+
 // SMTP over implicit TLS. Any other port (587, 2587, 25) starts plain and
 // upgrades via STARTTLS, which nodemailer does itself when `secure` is false.
 const SMTP_IMPLICIT_TLS_PORT = 465;
@@ -60,12 +71,29 @@ const SMTP_SOCKET_TIMEOUT_MS = 20_000;
 
 const MAX_PROVIDER_BODY_LOG_CHARS = 500;
 
+type EmailProvider = "resend" | "smtp" | "sendgrid";
+
+// A non-2xx answer from Resend. Resend's error body looks like
+// {"statusCode":403,"name":"validation_error","message":"..."}.
+class ResendApiError extends Error {
+  constructor(
+    readonly httpStatus: number,
+    readonly providerErrorName: string | undefined,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ResendApiError";
+  }
+}
+
 // Secrets this service holds, read at call time so a failure log can never
 // echo them even if a provider error message happens to include one.
 function configuredSecrets(): string[] {
-  return [process.env.SKUNKSCAN_SMTP_PASSWORD, process.env.SKUNKSCAN_SENDGRID_API_KEY].filter(
-    (value): value is string => typeof value === "string" && value.length > 0,
-  );
+  return [
+    process.env.SKUNKSCAN_RESEND_API_KEY,
+    process.env.SKUNKSCAN_SMTP_PASSWORD,
+    process.env.SKUNKSCAN_SENDGRID_API_KEY,
+  ].filter((value): value is string => typeof value === "string" && value.length > 0);
 }
 
 function redactSecrets(text: string): string {
@@ -82,12 +110,17 @@ type SendErrorDetails = {
   command?: string;
   response?: string;
   providerBody?: string;
+  httpStatus?: number;
+  providerError?: string;
+  cause?: string;
 };
 
-// Pulls the fields that actually explain a failure out of the two providers'
-// error shapes: nodemailer errors carry code/responseCode/command/response
+// Pulls the fields that actually explain a failure out of each provider's
+// error shape: nodemailer errors carry code/responseCode/command/response
 // (e.g. EAUTH, or "550 ... domain is not verified"); @sendgrid/mail errors
-// carry the HTTP status in `code` and the API's reasons in response.body.
+// carry the HTTP status in `code` and the API's reasons in response.body;
+// ResendApiError carries the HTTP status and Resend's error name/message; a
+// failed fetch() carries the real reason (ECONNREFUSED, ...) on `cause`.
 function describeSendError(error: unknown): SendErrorDetails {
   if (!(error instanceof Error)) {
     return { message: redactSecrets(String(error)) };
@@ -98,8 +131,14 @@ function describeSendError(error: unknown): SendErrorDetails {
     responseCode?: number;
     command?: string;
     response?: unknown;
+    cause?: unknown;
   };
   const details: SendErrorDetails = { message: redactSecrets(error.message) };
+
+  if (error instanceof ResendApiError) {
+    details.httpStatus = error.httpStatus;
+    if (error.providerErrorName) details.providerError = error.providerErrorName;
+  }
 
   if (fields.code !== undefined) details.code = fields.code;
   if (typeof fields.responseCode === "number") details.responseCode = fields.responseCode;
@@ -115,12 +154,79 @@ function describeSendError(error: unknown): SendErrorDetails {
     }
   }
 
+  if (fields.cause instanceof Error) {
+    const causeCode = (fields.cause as Error & { code?: string }).code;
+    details.cause = redactSecrets(
+      causeCode ? `${causeCode}: ${fields.cause.message}` : fields.cause.message,
+    );
+  }
+
   return details;
+}
+
+// Sends one email through Resend's HTTPS API. Throws on any failure (timeout,
+// network error, non-2xx) - send() below turns that into a logged `false`.
+async function sendViaResend(
+  apiKey: string,
+  message: { from: string; replyTo: string; to: string; subject: string; text: string; html: string },
+): Promise<string | undefined> {
+  const url = process.env.SKUNKSCAN_RESEND_API_URL || DEFAULT_RESEND_API_URL;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "User-Agent": "skunkscan-email/1.0",
+      },
+      body: JSON.stringify({
+        from: message.from,
+        to: [message.to],
+        reply_to: message.replyTo,
+        subject: message.subject,
+        html: message.html,
+        text: message.text,
+      }),
+      signal: AbortSignal.timeout(RESEND_REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new Error(`Resend API request timed out after ${RESEND_REQUEST_TIMEOUT_MS}ms`, {
+        cause: error,
+      });
+    }
+    throw error;
+  }
+
+  const rawBody = await response.text();
+  let parsed: { id?: unknown; name?: unknown; message?: unknown } = {};
+  try {
+    parsed = JSON.parse(rawBody) as typeof parsed;
+  } catch {
+    // Non-JSON body (e.g. an HTML error page from a proxy) - falls through to
+    // the truncated raw text below.
+  }
+
+  if (!response.ok) {
+    const providerMessage =
+      typeof parsed.message === "string"
+        ? parsed.message
+        : rawBody.slice(0, MAX_PROVIDER_BODY_LOG_CHARS) || "no response body";
+    throw new ResendApiError(
+      response.status,
+      typeof parsed.name === "string" ? parsed.name : undefined,
+      `Resend API returned HTTP ${response.status}: ${providerMessage}`,
+    );
+  }
+
+  return typeof parsed.id === "string" ? parsed.id : undefined;
 }
 
 class SkunkScanEmailService {
   private initialized = false;
-  private useSmtp = false;
+  private provider: EmailProvider | null = null;
   private fromEmail = DEFAULT_FROM_EMAIL;
   private replyTo = DEFAULT_REPLY_TO;
   private smtpTransporter: Transporter | null = null;
@@ -134,6 +240,17 @@ class SkunkScanEmailService {
       process.env.SKUNKSCAN_SMTP_FROM ||
       DEFAULT_FROM_EMAIL;
     this.replyTo = process.env.SKUNKSCAN_EMAIL_REPLY_TO || DEFAULT_REPLY_TO;
+
+    if (process.env.SKUNKSCAN_RESEND_API_KEY) {
+      this.provider = "resend";
+      this.initialized = true;
+      // Never includes the key.
+      logger.info(
+        { from: this.fromEmail, replyTo: this.replyTo },
+        "[SkunkscanEmail] Initialized with Resend API",
+      );
+      return;
+    }
 
     if (
       process.env.SKUNKSCAN_SMTP_HOST &&
@@ -157,7 +274,7 @@ class SkunkScanEmailService {
           pass: process.env.SKUNKSCAN_SMTP_PASSWORD,
         },
       });
-      this.useSmtp = true;
+      this.provider = "smtp";
       this.initialized = true;
       // Never includes the password - host/port/user/addresses only.
       logger.info(
@@ -170,13 +287,14 @@ class SkunkScanEmailService {
     const apiKey = process.env.SKUNKSCAN_SENDGRID_API_KEY;
     if (!apiKey) {
       logger.warn(
-        "[SkunkscanEmail] No email configuration found (SKUNKSCAN_SMTP_HOST/PORT/PASSWORD or SKUNKSCAN_SENDGRID_API_KEY) - verification/reset emails will not be sent.",
+        "[SkunkscanEmail] No email configuration found (SKUNKSCAN_RESEND_API_KEY, SKUNKSCAN_SMTP_HOST/PORT/PASSWORD, or SKUNKSCAN_SENDGRID_API_KEY) - verification/reset emails will not be sent.",
       );
       this.initialized = false;
       return;
     }
 
     sgMail.setApiKey(apiKey);
+    this.provider = "sendgrid";
     this.initialized = true;
     logger.info(
       { from: this.fromEmail, replyTo: this.replyTo },
@@ -193,7 +311,7 @@ class SkunkScanEmailService {
   async send(options: SendEmailOptions): Promise<boolean> {
     this.initialize();
 
-    if (!this.initialized) {
+    if (!this.initialized || !this.provider) {
       return false;
     }
 
@@ -207,14 +325,18 @@ class SkunkScanEmailService {
     };
 
     try {
-      if (this.useSmtp && this.smtpTransporter) {
+      let messageId: string | undefined;
+
+      if (this.provider === "resend") {
+        messageId = await sendViaResend(process.env.SKUNKSCAN_RESEND_API_KEY ?? "", message);
+      } else if (this.provider === "smtp" && this.smtpTransporter) {
         await this.smtpTransporter.sendMail(message);
       } else {
         await sgMail.send(message);
       }
 
       logger.info(
-        { to: options.to, subject: options.subject },
+        { to: options.to, subject: options.subject, provider: this.provider, messageId },
         "[SkunkscanEmail] Email sent",
       );
       return true;
@@ -224,7 +346,7 @@ class SkunkScanEmailService {
           to: options.to,
           subject: options.subject,
           from: this.fromEmail,
-          provider: this.useSmtp ? "smtp" : "sendgrid",
+          provider: this.provider,
           ...describeSendError(error),
         },
         "[SkunkscanEmail] Email send failed",
