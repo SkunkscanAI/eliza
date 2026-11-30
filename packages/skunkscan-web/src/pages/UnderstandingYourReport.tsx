@@ -54,7 +54,7 @@ const SCORES = [
   },
   {
     name: "Investor Skill Signal",
-    body: "How closely this wallet's behavior resembles patterns historically associated with profitable investors, based on Alpha, Conviction, Strategy, Trust, and Smart Money together. This is a structural limitation, not a data-completeness gap: SkunkScan has no historical, point-in-time price data on any chain today, so it cannot calculate real trading profit or loss - no amount of additional transaction history would change that.",
+    body: "How closely this wallet's behavior resembles patterns historically associated with profitable investors, based on Alpha, Conviction, Strategy, Trust, and Smart Money together. This is a structural limitation, not a data-completeness gap: SkunkScan has no historical, point-in-time price data today, so it cannot calculate real trading profit or loss - no amount of additional transaction history would change that.",
   },
   {
     name: "Reputation",

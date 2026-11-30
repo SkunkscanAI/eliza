@@ -1,7 +1,7 @@
 import { LegalDisclaimerBanner } from "../components/legal/LegalDisclaimerBanner";
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "14 August 2026";
+const LAST_UPDATED = "30 November 2026";
 
 export function Terms() {
   return (
@@ -24,10 +24,8 @@ export function Terms() {
 
         <LegalSection title="2. What SkunkScan is">
           <p>
-            SkunkScan is a wallet risk-check tool. You paste a public wallet address for a
-            supported blockchain (currently Bitcoin, Ethereum, BNB Chain, XRP Ledger, Solana, and
-            Base), and
-            SkunkScan analyzes real on-chain data to return a risk summary - a free Trust Check
+            SkunkScan is a wallet risk-check tool. You paste a public Bitcoin wallet address,
+            and SkunkScan analyzes real on-chain data to return a risk summary - a free Trust Check
             (green/yellow/red plus reasons), and a more detailed full investigation report.
           </p>
           <p>
@@ -51,11 +49,11 @@ export function Terms() {
           <p>
             SkunkScan's analysis is only as complete as the data it can retrieve from third-party
             blockchain data providers at the time of the check, and coverage genuinely differs by
-            chain and by feature - see{" "}
+            feature - see{" "}
             <a href="/how-it-works" className="text-signal-green hover:text-signal-green-dark">
               How It Works
             </a>{" "}
-            for the specific, real limitations of each supported chain. SkunkScan does not
+            for the specific, real limitations of Bitcoin coverage. SkunkScan does not
             guarantee the completeness, accuracy, or timeliness of any result, and results can
             change as on-chain activity changes or as SkunkScan's data providers update their own
             information.
@@ -85,13 +83,13 @@ export function Terms() {
 
         <LegalSection title="7. Third-party data providers">
           <p>
-            SkunkScan's backend retrieves on-chain data from third-party blockchain data
-            providers to produce its results: Blockchair (Bitcoin), Moralis (Ethereum, BNB
-            Chain, and Base), XRPScan (XRP Ledger), Helius (Solana), and Jupiter (Solana token
-            pricing). Only the wallet address you submit is sent to these providers, from
-            SkunkScan's server - your browser never contacts them directly. XRP Ledger price
-            data is separately sourced from CoinGecko, which is queried only for XRP's own
-            market price and never receives your wallet address. SkunkScan does not control
+            SkunkScan's backend retrieves Bitcoin on-chain data and the BTC market price from a
+            third-party blockchain data provider, Blockchair, to produce its results. Only the
+            wallet address you submit is sent to Blockchair, from SkunkScan's server - your
+            browser never contacts it directly. If you create an account, SkunkScan also uses
+            SendGrid, a third-party email delivery service, to send account emails
+            (verification and password reset); SendGrid receives your account's email address
+            and the content of those emails, never a wallet address. SkunkScan does not control
             these providers' own accuracy, uptime, or data practices.
           </p>
         </LegalSection>

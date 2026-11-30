@@ -12,7 +12,7 @@ const TRUST_POINTS = [
 const STEPS = [
   {
     title: "Paste the address",
-    body: "Any wallet on Bitcoin, Ethereum, BNB Chain, XRP Ledger, Solana, or Base.",
+    body: "Any Bitcoin wallet address.",
   },
   {
     title: "We check it in seconds",
@@ -43,7 +43,7 @@ export function Home() {
         </div>
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-ink-400">
-          Works with Bitcoin, Ethereum, BNB Chain, XRP Ledger, Solana, and Base wallets.
+          Bitcoin wallets only for now.
         </p>
       </section>
 
@@ -69,7 +69,7 @@ export function Home() {
               to="/how-it-works"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-signal-green hover:text-signal-green-dark"
             >
-              See exactly what we check per chain
+              See exactly what we check
               <ArrowRight className="h-4 w-4" />
             </Link>
           </p>

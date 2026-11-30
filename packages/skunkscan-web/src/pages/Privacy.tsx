@@ -1,7 +1,7 @@
 import { LegalDisclaimerBanner } from "../components/legal/LegalDisclaimerBanner";
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "14 August 2026";
+const LAST_UPDATED = "30 November 2026";
 
 export function Privacy() {
   return (
@@ -56,33 +56,23 @@ export function Privacy() {
         </LegalSection>
 
         <LegalSection title="4. Third-party data providers">
-          <p>SkunkScan's backend calls these providers, sending only the wallet address being checked (CoinGecko is the one exception - noted below):</p>
+          <p>SkunkScan's backend calls these providers:</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              <strong>Blockchair</strong> - Bitcoin on-chain data
+              <strong>Blockchair</strong> - Bitcoin on-chain data and the BTC market price
+              (receives only the wallet address being checked)
             </li>
             <li>
-              <strong>Moralis</strong> - Ethereum, BNB Chain, and Base on-chain data
-            </li>
-            <li>
-              <strong>XRPScan</strong> - XRP Ledger on-chain data
-            </li>
-            <li>
-              <strong>Helius</strong> - Solana on-chain data
-            </li>
-            <li>
-              <strong>CoinGecko</strong> - XRP price data (queried only for XRP's own market
-              price - your wallet address is never sent to CoinGecko)
-            </li>
-            <li>
-              <strong>Jupiter</strong> - Solana token pricing
+              <strong>SendGrid</strong> - delivery of account emails (verification and password
+              reset). Receives your account's email address and the content of those emails -
+              never a wallet address.
             </li>
           </ul>
           <p>
             These providers have their own privacy practices and may process data in their own
-            infrastructure/jurisdictions, which SkunkScan doesn't control. SkunkScan only sends
-            the wallet address - never your IP address, browser information, or any other data
-            about you as the person making the request.
+            infrastructure/jurisdictions, which SkunkScan doesn't control. For wallet checks,
+            SkunkScan only sends the wallet address to Blockchair - never your IP address,
+            browser information, or any other data about you as the person making the request.
           </p>
         </LegalSection>
 

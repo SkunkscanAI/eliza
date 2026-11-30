@@ -16,7 +16,7 @@ const PRINCIPLES = [
   },
   {
     title: "We tell you what we don't cover",
-    body: "Every chain has real, disclosed gaps - some structural (Bitcoin has no fungible-token standard), some partially built (we self-host the US Treasury's OFAC sanctions list, but EU/UK/UN sanctions lists and commercial adverse-media screening aren't connected yet). We'd rather you see the honest edge of what we know than assume our silence means \"nothing to worry about.\"",
+    body: "Our coverage has real, disclosed gaps - some structural (Bitcoin has no fungible-token standard), some partially built (we self-host the US Treasury's OFAC sanctions list, but EU/UK/UN sanctions lists and commercial adverse-media screening aren't connected yet). We'd rather you see the honest edge of what we know than assume our silence means \"nothing to worry about.\"",
   },
 ];
 
@@ -54,8 +54,8 @@ export function About() {
           Want the full detail on what we check?
         </h2>
         <p className="mt-3 text-sm text-ink-200 sm:text-base">
-          How It Works walks through the actual pipeline and the exact, real limitations of each
-          supported chain.
+          How It Works walks through the actual pipeline and the exact, real limitations of our
+          Bitcoin coverage.
         </p>
         <Button asChild size="lg" className="mt-6">
           <Link to="/how-it-works">Read how it works</Link>

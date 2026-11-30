@@ -4,12 +4,12 @@ const FAQ_ITEMS = [
   {
     question: "Why does my clean wallet show a warning?",
     answer:
-      "A warning isn't always about risk - most warnings are us disclosing a real limitation in what we could check, not a red flag about the wallet itself. For example, if a wallet's full token history couldn't be retrieved in time, we say so explicitly rather than silently treating it as \"holds nothing else.\" On Solana specifically, spam and airdrop transactions aren't filtered out yet, so a wallet's activity sample may look busier than its real usage. Read the specific warning text - it will tell you exactly what couldn't be checked, not that something is wrong.",
+      "A warning isn't always about risk - most warnings are us disclosing a real limitation in what we could check, not a red flag about the wallet itself. For example, if a wallet's full token history couldn't be retrieved in time, we say so explicitly rather than silently treating it as \"holds nothing else.\" Read the specific warning text - it will tell you exactly what couldn't be checked, not that something is wrong.",
   },
   {
-    question: "Why isn't my chain's data as complete as another chain's?",
+    question: "Why do some parts of a Bitcoin report look limited?",
     answer:
-      "Chain coverage genuinely differs, and some of that is permanent, not a bug we're planning to fix. Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a real signal there the way it is on Ethereum. Bitcoin's known-infrastructure detection is also narrower by necessity - exchanges publish their own reserve addresses, but never their per-user deposit addresses, so we can only ever recognize the reserve wallets, not every exchange-linked address. See How It Works for the full, honest breakdown per chain.",
+      "Some of that is permanent, not a bug we're planning to fix. Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a real signal there. Bitcoin's known-infrastructure detection is also narrower by necessity - exchanges publish their own reserve addresses, but never their per-user deposit addresses, so we can only ever recognize the reserve wallets, not every exchange-linked address. See How It Works for the full, honest breakdown.",
   },
   {
     question: "Does a green result mean the wallet is 100% safe?",
@@ -27,13 +27,13 @@ const FAQ_ITEMS = [
       "We're not going to overstate this with a promise we haven't built the infrastructure to back up yet - see How It Works and About for how seriously we take not overclaiming. If you have a specific privacy question, contact us directly and we'll give you a real answer rather than a boilerplate one.",
   },
   {
-    question: "Which chains do you support?",
-    answer: "Bitcoin, Ethereum, BNB Chain, XRP Ledger, Solana, and Base today.",
+    question: "Which blockchains do you support?",
+    answer: "Bitcoin only for now.",
   },
   {
     question: "Do you check sanctions lists?",
     answer:
-      "Yes, partially. We self-host the US Treasury's OFAC sanctions list and check every investigated wallet against it (Bitcoin, Ethereum, BNB Chain, XRP Ledger, and Solana directly; Base indirectly, since it shares Ethereum's address format). EU, UK, and UN sanctions lists aren't connected yet - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
+      "Yes, partially. We self-host the US Treasury's OFAC sanctions list and check every investigated Bitcoin wallet against it. EU, UK, and UN sanctions lists aren't connected yet - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
   },
 ];
 
