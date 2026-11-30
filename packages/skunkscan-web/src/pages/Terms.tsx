@@ -87,8 +87,8 @@ export function Terms() {
             third-party blockchain data provider, Blockchair, to produce its results. Only the
             wallet address you submit is sent to Blockchair, from SkunkScan's server - your
             browser never contacts it directly. If you create an account, SkunkScan also uses
-            SendGrid, a third-party email delivery service, to send account emails
-            (verification and password reset); SendGrid receives your account's email address
+            Resend, a third-party email delivery service, to send account emails
+            (verification and password reset); Resend receives your account's email address
             and the content of those emails, never a wallet address. SkunkScan does not control
             these providers' own accuracy, uptime, or data practices.
           </p>
@@ -137,10 +137,10 @@ export function Terms() {
           <p>
             Questions about these terms:{" "}
             <a
-              href="mailto:support@skunkscan.ai"
+              href="mailto:support@skunkscan.net"
               className="text-signal-green hover:text-signal-green-dark"
             >
-              support@skunkscan.ai
+              support@skunkscan.net
             </a>
             .
           </p>

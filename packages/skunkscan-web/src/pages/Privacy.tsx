@@ -63,7 +63,7 @@ export function Privacy() {
               (receives only the wallet address being checked)
             </li>
             <li>
-              <strong>SendGrid</strong> - delivery of account emails (verification and password
+              <strong>Resend</strong> - delivery of account emails (verification and password
               reset). Receives your account's email address and the content of those emails -
               never a wallet address.
             </li>
@@ -118,10 +118,10 @@ export function Privacy() {
           <p>
             Questions about this policy:{" "}
             <a
-              href="mailto:support@skunkscan.ai"
+              href="mailto:support@skunkscan.net"
               className="text-signal-green hover:text-signal-green-dark"
             >
-              support@skunkscan.ai
+              support@skunkscan.net
             </a>
             .
           </p>

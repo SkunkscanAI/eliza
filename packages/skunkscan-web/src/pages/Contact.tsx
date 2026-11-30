@@ -1,6 +1,6 @@
 import { Button } from "../components/ui/button";
 
-const SUPPORT_EMAIL = "support@skunkscan.ai";
+const SUPPORT_EMAIL = "support@skunkscan.net";
 
 // mailto: for now, not a form - no live backend email-delivery
 // infrastructure exists for this stack yet (see the routing-tradeoffs
