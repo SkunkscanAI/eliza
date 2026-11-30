@@ -11,21 +11,17 @@ import { EvidenceRegister } from "../components/report/EvidenceRegister";
 import { TransactionsList } from "../components/report/TransactionsList";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "../components/ui/icons";
+import { Button } from "../components/ui/button";
+import { enabledChainsLabel, isChainEnabled } from "../lib/chains";
 
 // This service is deployed standalone - see TrustCheckWidget.tsx's
 // identical constant and comment for why this needs to be absolute.
 const API_BASE_URL = import.meta.env.VITE_SKUNKSCAN_API_BASE_URL ?? "";
 
-// Same ordering (by real-world popularity/market-cap, not alphabetical) as
-// TrustCheckWidget.tsx's identical constant, kept consistent across the site
-// even though this copy only gates route validity and isn't rendered as a
-// visible list.
-const SUPPORTED_CHAINS = ["bitcoin", "ethereum", "bnb", "xrp", "solana", "base"] as const;
-
 // Deliberately typed loosely (Record<string, any>-ish via `any` fields) at
 // the boundary rather than re-declaring the full WalletInvestigationResult
 // shape here - this page has no build-time dependency on @elizaos/agent
-// (same reasoning as TrustCheckWidget.tsx's local SUPPORTED_CHAINS copy),
+// (same reasoning as lib/chains.ts's local chain list),
 // and re-typing ~40 nested analyzer shapes by hand would drift out of sync
 // with the real backend types instead of catching drift at review time.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -42,13 +38,12 @@ export function Report() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Chains the public site doesn't offer (see lib/chains.ts's ENABLED_CHAINS)
+  // never reach the backend - they render a clear "not supported" state below.
+  const chainUnsupported = !chain || !isChainEnabled(chain);
+
   useEffect(() => {
-    if (!chain || !address) return;
-    if (!(SUPPORTED_CHAINS as readonly string[]).includes(chain)) {
-      setError(`Unsupported chain: ${chain}`);
-      setLoading(false);
-      return;
-    }
+    if (!chain || !address || chainUnsupported) return;
 
     setLoading(true);
     setError(null);
@@ -68,7 +63,22 @@ export function Report() {
       })
       .catch(() => setError("Something went wrong reaching SkunkScan. Please try again."))
       .finally(() => setLoading(false));
-  }, [chain, address]);
+  }, [chain, address, chainUnsupported]);
+
+  if (chainUnsupported) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
+        <h1 className="text-2xl font-bold text-ink-50 sm:text-3xl">Chain not supported</h1>
+        <p className="mt-4 text-base text-ink-200">
+          SkunkScan currently only supports {enabledChainsLabel()} wallets, so there's no report
+          to show for this address.
+        </p>
+        <Button asChild size="lg" className="mt-8">
+          <Link to="/check">Check a {enabledChainsLabel()} wallet</Link>
+        </Button>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -190,7 +200,7 @@ export function Report() {
         <ReportSection
           id="pattern-alerts"
           title="Pattern Alert"
-          subtitle="Wallet-to-wallet native-asset (SOL/ETH) raise-and-drain detection only, within the recently analyzed transaction sample - does not cover token dumps or liquidity-pool rug pulls"
+          subtitle="Wallet-to-wallet BTC raise-and-drain detection only, within the recently analyzed transaction sample - does not cover any other scam pattern"
         >
           {patternAlerts && patternAlerts.length > 0 ? (
             <div className="space-y-3">
@@ -222,10 +232,10 @@ export function Report() {
             </div>
           ) : (
             <p className="text-sm text-ink-400">
-              No wallet-to-wallet SOL/ETH raise-and-drain pattern was found in the
+              No wallet-to-wallet BTC raise-and-drain pattern was found in the
               {typeof transactionCountSample === "number" ? ` ${transactionCountSample} most recently analyzed` : " recently analyzed"}
-              {" "}transactions for this wallet. This does not cover token dumps, liquidity-pool
-              removals, or activity outside that sample.
+              {" "}transactions for this wallet. This does not cover any other scam pattern, or
+              activity outside that sample.
             </p>
           )}
         </ReportSection>
@@ -487,7 +497,7 @@ export function Report() {
         <ReportSection id="limitations" title="Limitations">
           <p className="mb-4 text-sm text-ink-400">
             Disclosed limitations for this specific investigation - see How It Works for what
-            every chain covers in general.
+            we cover in general.
           </p>
           <SignalList items={warnings ?? []} />
         </ReportSection>

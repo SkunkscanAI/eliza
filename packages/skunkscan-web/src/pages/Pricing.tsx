@@ -18,7 +18,7 @@ const TIERS: Tier[] = [
     price: "€0",
     cadence: "",
     description: "A quick, honest read before you send or get paid.",
-    features: ["Trust Check verdict (green / yellow / red)", "Risk, trust, and exposure summary", "All 5 supported chains"],
+    features: ["Trust Check verdict (green / yellow / red)", "Risk, trust, and exposure summary", "Bitcoin wallet support"],
     cta: "Check a wallet",
   },
   {

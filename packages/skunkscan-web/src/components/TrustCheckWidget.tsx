@@ -6,26 +6,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { ArrowRight, ChevronDown, ShieldCheck } from "./ui/icons";
 import { cn } from "../lib/utils";
 import { API_BASE_URL } from "../lib/api";
+import { CHAIN_LABEL, ENABLED_CHAINS, SupportedChain } from "../lib/chains";
 
-// Mirrors SUPPORTED_CHAINS in packages/agent/src/skunkscan/types.ts and the
-// WalletTrustCheckCard shape in the same file - kept as a plain local copy
-// rather than a cross-package import since this page has no build-time
-// dependency on @elizaos/agent (it only talks to it over HTTP).
-// Ordered by real-world popularity/market-cap ranking (Bitcoin, Ethereum,
-// BNB, XRP, Solana, Base), not alphabetically or by build order - this
-// drives the chain dropdown's actual render order below, so keep it
-// consistent with every other chain-list ordering across the site.
-const SUPPORTED_CHAINS = ["bitcoin", "ethereum", "bnb", "xrp", "solana", "base"] as const;
-type SupportedChain = (typeof SUPPORTED_CHAINS)[number];
-
-const CHAIN_LABEL: Record<SupportedChain, string> = {
-  bitcoin: "Bitcoin",
-  ethereum: "Ethereum",
-  bnb: "BNB Chain",
-  xrp: "XRP Ledger",
-  solana: "Solana",
-  base: "Base",
-};
+// Mirrors the WalletTrustCheckCard shape in packages/agent/src/skunkscan/
+// types.ts - kept as a plain local copy rather than a cross-package import
+// since this page has no build-time dependency on @elizaos/agent (it only
+// talks to it over HTTP). Which chains are offered is lib/chains.ts's
+// ENABLED_CHAINS.
 
 type TrustCheckTier = "green" | "yellow" | "red";
 
@@ -88,7 +75,10 @@ const TIER_STYLE: Record<TrustCheckTier, { label: string; border: string; bg: st
 };
 
 export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
-  const [chain, setChain] = useState<SupportedChain>("ethereum");
+  const [chain, setChain] = useState<SupportedChain>(ENABLED_CHAINS[0]);
+  // With exactly one enabled chain there's nothing to choose - the dropdown
+  // is hidden and the chain stays fixed. See lib/chains.ts's ENABLED_CHAINS.
+  const showChainPicker = ENABLED_CHAINS.length > 1;
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,23 +123,27 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
         onSubmit={handleSubmit}
         className="flex flex-col gap-3 sm:flex-row sm:items-stretch"
       >
-        <Select value={chain} onValueChange={(value) => setChain(value as SupportedChain)}>
-          <SelectTrigger className="sm:w-40" aria-label="Chain">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SUPPORTED_CHAINS.map((chainOption) => (
-              <SelectItem key={chainOption} value={chainOption}>
-                {CHAIN_LABEL[chainOption]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {showChainPicker && (
+          <Select value={chain} onValueChange={(value) => setChain(value as SupportedChain)}>
+            <SelectTrigger className="sm:w-40" aria-label="Chain">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ENABLED_CHAINS.map((chainOption) => (
+                <SelectItem key={chainOption} value={chainOption}>
+                  {CHAIN_LABEL[chainOption]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
 
         <Input
           value={address}
           onChange={(event) => setAddress(event.target.value)}
-          placeholder="Paste a wallet address"
+          placeholder={
+            showChainPicker ? "Paste a wallet address" : `Paste a ${CHAIN_LABEL[chain]} address`
+          }
           aria-label="Wallet address"
           className="flex-1"
           inputMode="text"
@@ -228,9 +222,8 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
                   </p>
                   <p className="mt-1 text-xs text-ink-400">
                     This is a behavioral observation, not a confirmed scam designation - and it only
-                    covers the raise-and-drain pattern (a wallet-to-wallet SOL/ETH transfer shape) in
-                    the recently analyzed transaction history, not token dumps or liquidity-pool
-                    rug pulls.
+                    covers the raise-and-drain pattern (a wallet-to-wallet BTC transfer shape) in
+                    the recently analyzed transaction history, not any other scam pattern.
                   </p>
                 </div>
               ))}

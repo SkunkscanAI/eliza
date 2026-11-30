@@ -4,7 +4,7 @@ import { Button } from "../components/ui/button";
 const PIPELINE_STEPS = [
   {
     title: "We pull real on-chain data",
-    body: "Balances, token holdings, and recent transaction history, fetched directly from each chain's own data provider - not a static list, not a guess.",
+    body: "Balance and recent transaction history, fetched directly from a Bitcoin on-chain data provider - not a static list, not a guess.",
   },
   {
     title: "We run it through a real analysis pipeline",
@@ -16,10 +16,9 @@ const PIPELINE_STEPS = [
   },
 ];
 
-// Ordered by real-world popularity/market-cap ranking (Bitcoin, Ethereum,
-// BNB, XRP, Solana, Base) - the Ethereum/BNB/Base entry stays merged since
-// their coverage is genuinely identical (same connector), positioned at
-// Ethereum's rank rather than split into three duplicate cards.
+// Bitcoin is the only chain the public site offers (see lib/chains.ts). The
+// other chains' coverage notes were removed from this page, not just hidden -
+// restore them from git history if a chain is re-enabled.
 const CHAIN_COVERAGE = [
   {
     chain: "Bitcoin",
@@ -28,29 +27,6 @@ const CHAIN_COVERAGE = [
       "Known-infrastructure detection is deliberately narrower here: it covers a small number of independently-verified exchange reserve wallets only (currently Binance and Bitfinex). It structurally cannot cover exchanges' per-user deposit addresses, since those are unique per customer and never published - an unrecognized exchange deposit will show as an unknown counterparty, not as known infrastructure.",
       "Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a meaningful signal here and is excluded from scoring rather than counted against a wallet.",
       "For HD wallets, address coverage is whatever the gap-limit scan found - addresses outside that scan window aren't included.",
-    ],
-  },
-  {
-    chain: "Ethereum, BNB Chain, Base",
-    notes: [
-      "Full token holdings, transaction history, and known-infrastructure detection (exchanges, DEX routers, bridges).",
-      "Known spam/airdrop NFT patterns are filtered out of the activity sample.",
-    ],
-  },
-  {
-    chain: "XRP Ledger",
-    notes: [
-      "Full balance, trust-line (issued-currency) holdings, and transaction history.",
-      "Balance interpretation accounts for the XRP Ledger's own reserve requirement (a portion of your balance that's non-spendable by protocol rule) - what's shown as spendable already has that reserve subtracted, not left for you to work out.",
-      "Known-infrastructure detection is deliberately narrow here: it covers a single independently-verified exchange's hot and cold wallets only (currently Bitfinex). Most exchanges route deposits through one shared address disambiguated by a destination tag, which we don't yet check - a deposit to a known exchange address under a different tag than expected won't be flagged as such.",
-      "Trust-line balances are only counted as holdings when they're genuinely positive; a trust line can also read zero or negative depending on which side of it your account is on, and neither of those is an asset you actually hold.",
-    ],
-  },
-  {
-    chain: "Solana",
-    notes: [
-      "Full token holdings and transaction history.",
-      "No spam-NFT filter yet - this isn't an oversight. Two candidate filters were tested against real spam and real legitimate wallets, and both produced false positives on genuine NFTs, so nothing was shipped rather than risk hiding real activity. Your activity sample may include spam/airdrop transactions as a result.",
     ],
   },
 ];
@@ -88,13 +64,12 @@ export function HowItWorks() {
 
       <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <h2 className="text-2xl font-semibold text-ink-50 sm:text-3xl">
-          What each chain actually covers
+          What we cover for Bitcoin
         </h2>
         <p className="mt-3 text-sm text-ink-200 sm:text-base">
-          Coverage genuinely differs by chain - some of that is a permanent, structural
-          difference between blockchains, not something we plan to "fix." We'd rather tell you
-          exactly where the edges are than let a chain's result imply more certainty than we
-          actually have.
+          Some of the limits below are a permanent, structural property of Bitcoin itself, not
+          something we plan to "fix." We'd rather tell you exactly where the edges are than let
+          a result imply more certainty than we actually have.
         </p>
 
         <div className="mt-8 space-y-6">
