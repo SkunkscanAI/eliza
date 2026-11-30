@@ -140,6 +140,47 @@ export function resolveCorsOrigin(origin?: string): string | null {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// SkunkScan CORS
+// ---------------------------------------------------------------------------
+
+// SkunkScan's own public routes (/api/skunkscan/*) are called with cookies
+// from a separate frontend origin. resolveCorsOrigin() above reflects ANY
+// origin when the server binds to 0.0.0.0 (always the case on Railway), which
+// - combined with Access-Control-Allow-Credentials: true and the SameSite=None
+// session cookie - let any website read a logged-in visitor's /me and search
+// history and fire state-changing requests. These routes therefore get an
+// explicit allowlist instead. Every other route keeps resolveCorsOrigin().
+const SKUNKSCAN_ALLOWED_ORIGINS: readonly string[] = [
+  "https://skunkscan.net",
+  "https://www.skunkscan.net",
+  // Temporary: the pre-custom-domain frontend address. Remove once it only
+  // redirects to skunkscan.net.
+  "https://eliza-production.up.railway.app",
+];
+
+function isSkunkScanPath(pathname: string): boolean {
+  return pathname === "/api/skunkscan" || pathname.startsWith("/api/skunkscan/");
+}
+
+// localhost/127.0.0.1 origins (any port) are allowed for local development
+// only when SKUNKSCAN_ALLOW_LOCAL_ORIGINS is "1"/"true". It must stay unset in
+// production.
+function skunkScanLocalOriginsEnabled(): boolean {
+  const flag = process.env.SKUNKSCAN_ALLOW_LOCAL_ORIGINS?.trim().toLowerCase();
+  return flag === "1" || flag === "true";
+}
+
+export function resolveSkunkScanCorsOrigin(origin?: string): string | null {
+  if (!origin) return null;
+  const trimmed = origin.trim();
+  if (SKUNKSCAN_ALLOWED_ORIGINS.includes(trimmed)) return trimmed;
+  if (skunkScanLocalOriginsEnabled() && LOCAL_ORIGIN_RE.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
 function isBrowserCompanionExtensionOrigin(
   origin: string | undefined,
 ): boolean {
@@ -185,10 +226,18 @@ export function applyCors(
   const allowBrowserCompanionOrigin =
     pathname.startsWith("/api/browser-bridge/companions/") &&
     isBrowserCompanionExtensionOrigin(origin);
+  // /api/skunkscan/* uses its own strict allowlist; every other path is
+  // unchanged. A request with no Origin header (server-to-server, curl) is
+  // never affected - `origin` is undefined, so nothing is rejected.
   const allowed = allowBrowserCompanionOrigin
     ? (origin?.trim() ?? null)
-    : resolveCorsOrigin(origin);
+    : isSkunkScanPath(pathname)
+      ? resolveSkunkScanCorsOrigin(origin)
+      : resolveCorsOrigin(origin);
 
+  // A present-but-disallowed Origin is rejected here, before anything sets
+  // Access-Control-Allow-* (and before server.ts's OPTIONS handling), so a
+  // disallowed preflight gets a 403 with no CORS headers.
   if (origin && !allowed) return false;
 
   if (allowed) {
