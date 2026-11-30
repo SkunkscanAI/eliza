@@ -154,9 +154,6 @@ export function resolveCorsOrigin(origin?: string): string | null {
 const SKUNKSCAN_ALLOWED_ORIGINS: readonly string[] = [
   "https://skunkscan.net",
   "https://www.skunkscan.net",
-  // Temporary: the pre-custom-domain frontend address. Remove once it only
-  // redirects to skunkscan.net.
-  "https://eliza-production.up.railway.app",
 ];
 
 function isSkunkScanPath(pathname: string): boolean {

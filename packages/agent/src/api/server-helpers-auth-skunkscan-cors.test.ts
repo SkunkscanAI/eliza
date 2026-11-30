@@ -43,7 +43,6 @@ describe("SkunkScan CORS allowlist", () => {
   it.each([
     "https://skunkscan.net",
     "https://www.skunkscan.net",
-    "https://eliza-production.up.railway.app",
   ])("allows credentialed requests from %s", (origin) => {
     for (const path of [ME, INVESTIGATIONS]) {
       const result = run(path, origin);
@@ -60,6 +59,20 @@ describe("SkunkScan CORS allowlist", () => {
       expect(result.allowOrigin).toBeUndefined();
       expect(result.allowCredentials).toBeUndefined();
     }
+  });
+
+  it("no longer allows the old Railway frontend address (it now only redirects)", () => {
+    const oldOrigin = "https://eliza-production.up.railway.app";
+    for (const path of [ME, INVESTIGATIONS, "/api/skunkscan/trust-check"]) {
+      for (const method of ["GET", "OPTIONS"]) {
+        const result = run(path, oldOrigin, method);
+        expect(result.accepted).toBe(false);
+        expect(result.allowOrigin).toBeUndefined();
+        expect(result.allowCredentials).toBeUndefined();
+        expect(result.allowMethods).toBeUndefined();
+      }
+    }
+    expect(resolveSkunkScanCorsOrigin(oldOrigin)).toBeNull();
   });
 
   it("rejects a preflight from a disallowed origin with no CORS headers", () => {
