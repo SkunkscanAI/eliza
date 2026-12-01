@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { API_BASE_URL } from "../lib/api";
@@ -7,6 +7,7 @@ import { useAuth } from "../lib/AuthContext";
 
 export function Login() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +47,15 @@ export function Login() {
   return (
     <section className="mx-auto max-w-md px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-2xl font-bold text-ink-50 sm:text-3xl">Log in</h1>
+
+      {searchParams.get("deleted") === "1" && (
+        <p
+          className="mt-4 rounded-lg border border-ink-700 bg-ink-900/60 p-4 text-sm text-ink-200"
+          role="status"
+        >
+          Your account has been deleted.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
         <div>

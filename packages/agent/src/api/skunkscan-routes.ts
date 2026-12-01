@@ -6,6 +6,7 @@ import { buildTrustCheckCard } from "../skunkscan/analyzers/trustCheckCard";
 import type { RuntimeDb } from "../skunkscan/candidates/sql";
 import { handleSkunkScanAuthRoute, resolveSessionUser } from "./skunkscan-auth-routes";
 import { handleSkunkScanInvestigationsRoute } from "./skunkscan-investigations-routes";
+import { ensureAuthPurgeStarted } from "../skunkscan/auth/purge";
 import { InvestigationStore } from "../skunkscan/investigations/store";
 import { buildInvestigationCaseFromWalletResult } from "../skunkscan/investigations/fromWalletResult";
 import { shouldSaveToHistory } from "../skunkscan/investigations/historyPolicy";
@@ -88,6 +89,9 @@ export async function handleSkunkScanRoute(
   },
 ): Promise<boolean> {
   const db = resolveRuntimeDb(helpers.runtime);
+
+  // Idempotent - starts the scheduled purge of expired sessions/tokens once.
+  if (db) ensureAuthPurgeStarted(db);
 
   if (pathname.startsWith("/api/skunkscan/auth/")) {
     return handleSkunkScanAuthRoute(req, res, pathname, method, db, helpers);
