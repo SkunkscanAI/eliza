@@ -70,3 +70,8 @@ export const loginRateLimiter = new RateLimiter(FIFTEEN_MINUTES_MS, 10);
 // skunkscan-auth-routes.ts), so this is specifically email-bombing
 // protection for a target inbox.
 export const forgotPasswordRateLimiter = new RateLimiter(FIFTEEN_MINUTES_MS, 5);
+
+// 5/15min, keyed by the signed-in user's id (not an address) - deleting an
+// account asks for the password again, so this caps password guessing by
+// someone who has got hold of a session cookie.
+export const deleteAccountRateLimiter = new RateLimiter(FIFTEEN_MINUTES_MS, 5);

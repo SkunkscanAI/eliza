@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { FormEvent, useEffect, useState } from "react";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
 import { API_BASE_URL } from "../lib/api";
 import { useAuth } from "../lib/AuthContext";
 
@@ -96,6 +97,100 @@ function RecentSearches() {
         </li>
       ))}
     </ul>
+  );
+}
+
+function DeleteAccountSection() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function close() {
+    setOpen(false);
+    setPassword("");
+    setError(null);
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (submitting || !password) return;
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/skunkscan/auth/delete-account`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        setError(body?.error || "Could not delete your account. Please try again.");
+        return;
+      }
+
+      // Leave the page first so Account's own "not logged in" redirect can't
+      // drop the notice, then clear the client-side session state.
+      navigate("/login?deleted=1", { replace: true });
+      void logout();
+    } catch {
+      setError("Something went wrong reaching SkunkScan. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mt-6 rounded-2xl border border-signal-red/40 bg-ink-900/60 p-6">
+      <h2 className="text-lg font-semibold text-ink-50">Delete account</h2>
+      <p className="mt-2 text-sm text-ink-200">
+        Permanently deletes your account, your login sessions, any pending email links and your
+        saved searches from our database. This can't be undone.
+      </p>
+
+      {!open ? (
+        <Button variant="secondary" className="mt-4" onClick={() => setOpen(true)}>
+          Delete my account
+        </Button>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+          <div>
+            <label htmlFor="delete-account-password" className="mb-1.5 block text-sm text-ink-200">
+              Confirm with your password
+            </label>
+            <Input
+              id="delete-account-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
+
+          {error && (
+            <p className="text-sm text-signal-red" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" variant="danger" disabled={submitting || !password}>
+              {submitting ? "Deleting…" : "Permanently delete my account"}
+            </Button>
+            <Button type="button" variant="ghost" onClick={close} disabled={submitting}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }
 
@@ -202,6 +297,8 @@ export function Account() {
           <RecentSearches />
         </div>
       </div>
+
+      <DeleteAccountSection />
 
       <Button variant="ghost" onClick={handleLogout} disabled={loggingOut} className="mt-6">
         {loggingOut ? "Logging out…" : "Log out"}
