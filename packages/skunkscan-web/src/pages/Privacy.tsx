@@ -41,8 +41,8 @@ export function Privacy() {
             get the public data, work out the result, and show it to you. We do not save your
             check or link it to you. Your network (IP) address is used only to deliver the
             response and to limit abuse - the abuse counters live in the server's memory for up
-            to 15 minutes and disappear when the server restarts. There is one exception, in
-            "Flagged wallets" below.
+            to 15 minutes and disappear when the server restarts. Your IP address may also appear in our host's
+            technical logs (see section 9). There is one exception, in "Flagged wallets" below.
           </p>
 
           <p>
@@ -69,7 +69,7 @@ export function Privacy() {
             one-line summary and the time, so you can find it again under "Recent searches". We
             keep your latest 100; checking the same wallet again updates its entry. Bitcoin
             extended public keys (xpub/ypub/zpub) are checked as normal but never saved. The free
-            Trust Check on the home page does not save anything, even when you are logged in.
+            Trust Check on the home page does not save anything to your account or search history, even when you are logged in.
           </p>
           <p>
             <strong>
@@ -201,7 +201,10 @@ export function Privacy() {
             <strong>Delete it yourself.</strong> Log in, open <em>Account</em>, choose{" "}
             <em>Delete account</em> and confirm with your password. This permanently deletes your
             account, your login sessions, any pending email links and your saved searches, and
-            logs you out. It cannot be undone.
+            logs you out. It cannot be undone. Deleting your account does not reach records held
+            outside our database - email delivery logs at our email provider, our own server's
+            email logs, and messages you sent to {SUPPORT_EMAIL} - which follow their own
+            retention.
           </p>
           <p>
             <strong>Everything else.</strong> You can ask us for a copy of your data, to correct
@@ -243,7 +246,9 @@ export function Privacy() {
             sends, and any errors. Railway, our host, may record technical request data such as IP
             address and timestamp as part of normal operation. How long those logs are kept is set
             by Railway's plan and hasn't been confirmed yet [LEGAL REVIEW: confirm and state the
-            period].
+            period]. Deleting your account does not remove these logs, nor the email delivery
+            logs at our email provider or messages you sent to {SUPPORT_EMAIL}; they follow their
+            own retention.
           </p>
         </LegalSection>
 
