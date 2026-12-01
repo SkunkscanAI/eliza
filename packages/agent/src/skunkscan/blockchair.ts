@@ -41,6 +41,12 @@
 // case encountered while testing the keyless tier above, which returned
 // exactly that shape (HTTP 200, data: null, context.error populated).
 
+import {
+  assertBudgetAvailable,
+  recordBlockchairUnits,
+} from "./abuse/blockchairBudget";
+import { getAbuseConfig } from "./abuse/config";
+
 const BLOCKCHAIR_BASE_URL = "https://api.blockchair.com/bitcoin";
 
 function getBlockchairApiKey(): string {
@@ -103,6 +109,10 @@ async function callBlockchairRestWithContext<T>(
 ): Promise<{ data: T; context: BlockchairContext | undefined }> {
   const apiKey = getBlockchairApiKey();
 
+  // Stops here (before any network call) once the day's Blockchair budget is
+  // used up - see abuse/blockchairBudget.ts.
+  assertBudgetAvailable();
+
   const url = new URL(`${BLOCKCHAIR_BASE_URL}${path}`);
 
   for (const [key, value] of Object.entries(searchParams)) {
@@ -128,20 +138,27 @@ async function callBlockchairRestWithContext<T>(
 
     if (!response.ok) {
       let blockchairMessage: string | null = null;
+      let failedCost: number | undefined;
 
       try {
         const body = (await response.json()) as {
           context?: BlockchairContext;
         };
         blockchairMessage = body.context?.error ?? null;
+        failedCost = body.context?.request_cost;
       } catch {
         // Body wasn't JSON (or was empty) - fall back to status-only.
       }
 
+      // A failed call may still be billed; count what Blockchair says, else 1.
+      await recordBlockchairUnits(failedCost ?? 1);
       throw new BlockchairRequestError(response.status, blockchairMessage);
     }
 
     const envelope = (await response.json()) as BlockchairEnvelope<T>;
+
+    // Count the real cost Blockchair reports for this call (1 if it doesn't).
+    await recordBlockchairUnits(envelope.context?.request_cost ?? 1);
 
     // Blockchair signals real errors (rate limits, invalid input, IP
     // blacklisting) with HTTP 200 and data: null, not a non-2xx status - a
@@ -157,6 +174,8 @@ async function callBlockchairRestWithContext<T>(
     return { data: envelope.data, context: envelope.context };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
+      // A timed-out call may still have been billed.
+      await recordBlockchairUnits(1);
       throw new Error(
         `Blockchair request timed out after ${BLOCKCHAIR_TIMEOUT_MS}ms (${path})`,
       );
@@ -514,12 +533,43 @@ function chunkArray<T>(items: T[], size: number): T[][] {
 // interface's context-free getTokenPrices(tokenIds) shape (see
 // providers/pricing/bitcoin.ts) without needing to thread an
 // already-fetched price value through the wallet investigation pipeline.
-export async function getBitcoinMarketPriceUsd(): Promise<number | null> {
-  const { context } = await callBlockchairRestWithContext<unknown>("/stats");
+let cachedMarketPrice: { priceUsd: number; expiresAt: number } | null = null;
+let inflightMarketPrice: Promise<number | null> | null = null;
 
-  return typeof context?.market_price_usd === "number"
-    ? context.market_price_usd
-    : null;
+// Cached for SKUNKSCAN_PRICE_CACHE_TTL_SECONDS (default 60s): the price moves
+// slowly relative to how often checks arrive, and every uncached call costs a
+// Blockchair request unit.
+export async function getBitcoinMarketPriceUsd(): Promise<number | null> {
+  const now = Date.now();
+  if (cachedMarketPrice && now < cachedMarketPrice.expiresAt) {
+    return cachedMarketPrice.priceUsd;
+  }
+  if (inflightMarketPrice) return inflightMarketPrice;
+
+  inflightMarketPrice = (async () => {
+    const { context } = await callBlockchairRestWithContext<unknown>("/stats");
+    const priceUsd =
+      typeof context?.market_price_usd === "number"
+        ? context.market_price_usd
+        : null;
+    if (priceUsd !== null) {
+      cachedMarketPrice = {
+        priceUsd,
+        expiresAt: Date.now() + getAbuseConfig().priceCacheTtlMs,
+      };
+    }
+    return priceUsd;
+  })().finally(() => {
+    inflightMarketPrice = null;
+  });
+
+  return inflightMarketPrice;
+}
+
+/** Test helper. */
+export function resetMarketPriceCacheForTests(): void {
+  cachedMarketPrice = null;
+  inflightMarketPrice = null;
 }
 
 // Blockchair's "time" field is "YYYY-MM-DD HH:MM:SS" UTC (every timestamp

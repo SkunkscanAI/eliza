@@ -6,6 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { ArrowRight, ChevronDown, ShieldCheck } from "./ui/icons";
 import { cn } from "../lib/utils";
 import { API_BASE_URL } from "../lib/api";
+import { readLimitNotice, type LimitNotice } from "../lib/limitNotice";
+import { LimitNoticeBox } from "./LimitNoticeBox";
 import { CHAIN_LABEL, ENABLED_CHAINS, SupportedChain } from "../lib/chains";
 
 // Mirrors the WalletTrustCheckCard shape in packages/agent/src/skunkscan/
@@ -82,6 +84,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<LimitNotice | null>(null);
   const [card, setCard] = useState<TrustCheckCard | null>(null);
   const [showWhy, setShowWhy] = useState(true);
 
@@ -92,15 +95,27 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
 
     setLoading(true);
     setError(null);
+    setNotice(null);
     setCard(null);
     setShowWhy(true);
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/skunkscan/trust-check`, {
         method: "POST",
+        // Sends the login cookie (if any), so a signed-in visitor gets their
+        // account's allowance instead of the anonymous one.
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chain, address: trimmed }),
       });
+
+      // 429 / 503 carry a message body, not a card - handle before parsing.
+      const limitNotice = await readLimitNotice(response);
+      if (limitNotice) {
+        setNotice(limitNotice);
+        return;
+      }
+
       const body = (await response.json()) as TrustCheckCard;
 
       if (!response.ok && body.status !== "supported") {
@@ -173,6 +188,8 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
           </p>
         </>
       )}
+
+      {notice && <LimitNoticeBox notice={notice} />}
 
       {error && (
         <p className="mt-4 text-sm text-signal-red" role="alert">
