@@ -40,9 +40,13 @@ export function Privacy() {
             address (or an extended public key). We send it to our blockchain data provider to
             get the public data, work out the result, and show it to you. We do not save your
             check or link it to you. Your network (IP) address is used only to deliver the
-            response and to limit abuse - the abuse counters live in the server's memory for up
-            to 15 minutes and disappear when the server restarts. Your IP address may also appear in our host's
-            technical logs (see section 9). There is one exception, in "Flagged wallets" below.
+            response and to limit abuse - the abuse counters (which
+            include your IP address) live in the server's memory for up to 24 hours and disappear
+            when the server restarts. The result of a recent check may also be kept in the server's
+            memory for up to 10 minutes so the same wallet isn't looked up twice; that cache is
+            keyed only on the wallet address and is not linked to you. Your IP address may also
+            appear in our host's technical logs (see section 9). There is one exception, in
+            "Flagged wallets" below.
           </p>
 
           <p>
@@ -178,7 +182,13 @@ export function Privacy() {
               reset link for 1 hour; all of them are deleted with your account.
             </li>
             <li>
-              <strong>Abuse-limit counters:</strong> in memory for up to 15 minutes.
+              <strong>Abuse-limit counters</strong> (including your IP address): in memory for up
+              to 24 hours for the daily wallet-check limits (up to 15 minutes for the login and
+              sign-up limits).
+            </li>
+            <li>
+              <strong>Recent check results:</strong> cached in memory for up to 10 minutes, keyed
+              only on the wallet address and not linked to you.
             </li>
             <li>
               <strong>Flagged wallets:</strong> [LEGAL REVIEW: retention period to be decided].
