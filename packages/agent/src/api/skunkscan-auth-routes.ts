@@ -31,6 +31,7 @@ import {
   SESSION_DURATION_MS,
   shouldRenewSession,
 } from "../skunkscan/auth/session";
+import { resolveClientAddress } from "../skunkscan/auth/client-address";
 import {
   forgotPasswordRateLimiter,
   loginRateLimiter,
@@ -164,7 +165,7 @@ export async function handleSkunkScanAuthRoute(
       return true;
     }
 
-    if (!registerRateLimiter.check(req.socket.remoteAddress ?? null)) {
+    if (!registerRateLimiter.check(resolveClientAddress(req))) {
       helpers.error(res, "Too many registration attempts. Please try again later.", 429);
       return true;
     }
@@ -261,7 +262,7 @@ export async function handleSkunkScanAuthRoute(
       return true;
     }
 
-    if (!forgotPasswordRateLimiter.check(req.socket.remoteAddress ?? null)) {
+    if (!forgotPasswordRateLimiter.check(resolveClientAddress(req))) {
       // Deliberately still a real 429, not folded into the generic
       // success response below - rate-limiting by IP happens before any
       // per-email lookup, so it can't leak whether a specific email is
@@ -369,7 +370,7 @@ export async function handleSkunkScanAuthRoute(
       return true;
     }
 
-    if (!loginRateLimiter.check(req.socket.remoteAddress ?? null)) {
+    if (!loginRateLimiter.check(resolveClientAddress(req))) {
       helpers.error(res, "Too many login attempts. Please try again later.", 429);
       return true;
     }
