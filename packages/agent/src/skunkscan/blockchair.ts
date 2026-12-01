@@ -251,7 +251,7 @@ function clampTransactionLimit(limit: number | undefined): number {
   return Math.max(1, Math.min(MAX_TRANSACTION_LIMIT, Math.trunc(limit)));
 }
 
-export async function getBitcoinAddressDashboard(
+async function fetchBitcoinAddressDashboard(
   address: string,
   options: { limit?: number } = {},
 ): Promise<BlockchairAddressDashboard> {
@@ -328,7 +328,7 @@ export type BlockchairXpubDashboard = {
   transactions: BlockchairTransactionSummary[];
 };
 
-export async function getBitcoinXpubDashboard(
+async function fetchBitcoinXpubDashboard(
   xpub: string,
   options: { limit?: number } = {},
 ): Promise<BlockchairXpubDashboard> {
@@ -387,6 +387,126 @@ export async function getBitcoinXpubDashboard(
     addresses: entry.addresses,
     transactions: entry.transactions,
   };
+}
+
+// One investigation needs the SAME dashboard three times (balance, transaction
+// list, oldest-transaction stats - they differ only in `limit`), and each
+// Blockchair call is billed. The dashboard response always carries the
+// address/xpub stats and the transactions up to `limit`, so a response fetched
+// with a larger limit answers every smaller-limit request for the same input.
+// Kept for a short time only, in memory, keyed on the address/xpub (no visitor
+// data); a failed fetch is never kept.
+const DASHBOARD_MEMO_TTL_MS = 30_000;
+const DASHBOARD_MEMO_MAX_ENTRIES = 200;
+
+type DashboardMemoEntry = {
+  limit: number;
+  expiresAt: number;
+  promise: Promise<unknown>;
+};
+
+const dashboardMemo = new Map<string, DashboardMemoEntry>();
+
+function memoizedDashboard<T>(
+  key: string,
+  limit: number,
+  fetcher: (fetchLimit: number) => Promise<T>,
+): Promise<T> {
+  const now = Date.now();
+  const existing = dashboardMemo.get(key);
+
+  if (existing && now < existing.expiresAt && existing.limit >= limit) {
+    return existing.promise as Promise<T>;
+  }
+
+  if (dashboardMemo.size >= DASHBOARD_MEMO_MAX_ENTRIES) {
+    for (const [memoKey, entry] of dashboardMemo) {
+      if (now >= entry.expiresAt) dashboardMemo.delete(memoKey);
+    }
+    if (dashboardMemo.size >= DASHBOARD_MEMO_MAX_ENTRIES) dashboardMemo.clear();
+  }
+
+  const promise = fetcher(limit);
+  dashboardMemo.set(key, { limit, expiresAt: now + DASHBOARD_MEMO_TTL_MS, promise });
+  promise.catch(() => {
+    if (dashboardMemo.get(key)?.promise === promise) dashboardMemo.delete(key);
+  });
+
+  return promise;
+}
+
+export async function getBitcoinAddressDashboard(
+  address: string,
+  options: { limit?: number } = {},
+): Promise<BlockchairAddressDashboard> {
+  if (!address || address.trim().length === 0) {
+    throw new Error("Bitcoin address is required");
+  }
+
+  const trimmedAddress = address.trim();
+  const limit = clampTransactionLimit(options.limit);
+  const dashboard = await memoizedDashboard(
+    `address:${trimmedAddress}`,
+    limit,
+    (fetchLimit) =>
+      fetchBitcoinAddressDashboard(trimmedAddress, { limit: fetchLimit }),
+  );
+
+  return {
+    address: dashboard.address,
+    transactions: dashboard.transactions.slice(0, limit),
+  };
+}
+
+export async function getBitcoinXpubDashboard(
+  xpub: string,
+  options: { limit?: number } = {},
+): Promise<BlockchairXpubDashboard> {
+  if (!xpub || xpub.trim().length === 0) {
+    throw new Error("Bitcoin extended public key is required");
+  }
+
+  const trimmedXpub = xpub.trim();
+  const limit = clampTransactionLimit(options.limit);
+  const dashboard = await memoizedDashboard(
+    `xpub:${trimmedXpub}`,
+    limit,
+    (fetchLimit) =>
+      fetchBitcoinXpubDashboard(trimmedXpub, { limit: fetchLimit }),
+  );
+
+  return {
+    xpub: dashboard.xpub,
+    addresses: dashboard.addresses,
+    transactions: dashboard.transactions.slice(0, limit),
+  };
+}
+
+/**
+ * Fetches the dashboard once, at the largest limit an investigation will
+ * need, so the balance / list / oldest-transaction lookups that follow are
+ * answered from it instead of costing three separate calls. Errors are left
+ * to the later lookups, which report them as they always did.
+ */
+export async function prefetchBitcoinDashboard(
+  input: string,
+  limit: number,
+): Promise<void> {
+  try {
+    if (isBitcoinXpub(input)) {
+      await getBitcoinXpubDashboard(input, { limit });
+    } else {
+      await getBitcoinAddressDashboard(input, { limit });
+    }
+  } catch {
+    // The real lookups below will surface the same failure with their own
+    // error handling.
+  }
+}
+
+/** Test helper. */
+export function resetDashboardMemoForTests(): void {
+  dashboardMemo.clear();
 }
 
 type BlockchairTransactionDashboardEntry = {
