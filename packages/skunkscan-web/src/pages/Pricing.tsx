@@ -18,7 +18,7 @@ const TIERS: Tier[] = [
     price: "€0",
     cadence: "",
     description: "A quick, honest read before you send or get paid.",
-    features: ["Trust Check verdict (green / yellow / red)", "Risk, trust, and exposure summary", "Bitcoin wallet support"],
+    features: ["Trust Check verdict (green / yellow / red)", "Risk, trust, and exposure summary", "Bitcoin wallet support", "Optional free account with saved search history"],
     cta: "Check a wallet",
   },
   {
@@ -35,7 +35,7 @@ const TIERS: Tier[] = [
     price: "€19.99",
     cadence: "per month",
     description: "For anyone checking wallets regularly.",
-    features: ["Everything in One-off", "Unlimited full investigations", "Saved search history", "Priority support"],
+    features: ["Everything in One-off", "Unlimited full investigations", "Priority support"],
     cta: "Coming soon",
   },
 ];
