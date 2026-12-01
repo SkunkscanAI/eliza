@@ -188,6 +188,11 @@ export function Privacy() {
               a record [LEGAL REVIEW: period to be decided].
             </li>
           </ul>
+          <p>
+            Expired login sessions and expired email links (verification and password-reset) are
+            deleted automatically by a clean-up that runs about every 6 hours while our server is
+            running.
+          </p>
           <p>When you delete your account we remove it from our live database straight away.</p>
         </LegalSection>
 
