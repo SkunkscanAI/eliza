@@ -35,21 +35,25 @@ export function buildSessionCookie(rawToken: string): string {
   // service), and there's no legitimate reason for this cookie to ever
   // travel over plain HTTP even in a local dev/staging environment.
   //
-  // SameSite=None (not Lax) - confirmed live via skunkscan-web's PR 3
-  // browser testing that Lax was wrong: Lax only rides along on a top-level
-  // cross-site *navigation*, not a cross-site fetch()/XHR subresource
-  // request, which is how every one of skunkscan-web's API calls is made
-  // (frontend and backend are separate Railway origins in production - see
-  // TrustCheckWidget.tsx's own API_BASE_URL comment). With Lax, register
-  // itself worked (its POST response can set a cookie), but the very next
-  // fetch("/me") silently omitted the cookie and came back unauthenticated
-  // - every session check failed post-login. None requires Secure (already
-  // set) and is fine here since this is never sent to a plain-HTTP origin.
+  // SameSite=Lax: the website (skunkscan.net) and this API (api.skunkscan.net)
+  // are different origins but the same *site* (same registrable domain), so the
+  // browser attaches a Lax cookie to the website's credentialed fetch() calls
+  // and never treats it as a third-party cookie (which Safari, Firefox and
+  // Chrome incognito block). Lax also keeps it off requests started by other
+  // sites, as defense in depth next to the CORS allowlist for /api/skunkscan/*.
+  //
+  // No Domain attribute on purpose: host-only means only api.skunkscan.net
+  // receives it. The website host never needs it (it's HttpOnly, so page JS
+  // can't read it either).
+  //
+  // This was SameSite=None while the API lived on a *.up.railway.app host,
+  // a different site from the website. If the two ever end up on different
+  // registrable domains again, it must go back to None.
   return [
     `${SESSION_COOKIE_NAME}=${rawToken}`,
     "HttpOnly",
     "Secure",
-    "SameSite=None",
+    "SameSite=Lax",
     "Path=/",
     `Max-Age=${maxAgeSeconds}`,
   ].join("; ");
@@ -60,7 +64,7 @@ export function buildSessionClearCookie(): string {
     `${SESSION_COOKIE_NAME}=`,
     "HttpOnly",
     "Secure",
-    "SameSite=None",
+    "SameSite=Lax",
     "Path=/",
     "Max-Age=0",
   ].join("; ");
