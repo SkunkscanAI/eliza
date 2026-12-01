@@ -6,6 +6,7 @@ import { buildTrustCheckCard } from "../skunkscan/analyzers/trustCheckCard";
 import type { RuntimeDb } from "../skunkscan/candidates/sql";
 import { handleSkunkScanAuthRoute, resolveSessionUser } from "./skunkscan-auth-routes";
 import { handleSkunkScanInvestigationsRoute } from "./skunkscan-investigations-routes";
+import { evaluateReadiness, probeDatabase } from "../runtime/database-status";
 import { InvestigationStore } from "../skunkscan/investigations/store";
 import { buildInvestigationCaseFromWalletResult } from "../skunkscan/investigations/fromWalletResult";
 import { shouldSaveToHistory } from "../skunkscan/investigations/historyPolicy";
@@ -88,6 +89,31 @@ export async function handleSkunkScanRoute(
   },
 ): Promise<boolean> {
   const db = resolveRuntimeDb(helpers.runtime);
+
+  // Deploy-gating readiness for Railway's healthcheck: 503 unless the database
+  // answers and (on Railway) is real Postgres. Deliberately separate from
+  // /api/health, which stays 200 on errors. No secrets in the body.
+  if (pathname === "/api/skunkscan/ready") {
+    if (method !== "GET") {
+      helpers.error(res, "Method not allowed", 405);
+      return true;
+    }
+
+    const probe = await probeDatabase(helpers.runtime);
+    const decision = evaluateReadiness(probe);
+    res.setHeader("Cache-Control", "no-store");
+    helpers.json(
+      res,
+      {
+        ready: decision.ready,
+        database: probe.status,
+        databaseProvider: probe.provider,
+        ...(decision.reason ? { reason: decision.reason } : {}),
+      },
+      decision.httpStatus,
+    );
+    return true;
+  }
 
   if (pathname.startsWith("/api/skunkscan/auth/")) {
     return handleSkunkScanAuthRoute(req, res, pathname, method, db, helpers);

@@ -31,6 +31,7 @@ import {
   startMemorySampler,
 } from "./boot-telemetry.ts";
 import { BootTimer } from "./boot-timer.ts";
+import { enforceDatabaseGuard } from "./database-guard.ts";
 import { runFirstTimeSetup } from "./first-time-setup.ts";
 import { resolveConfigEnvForProcess } from "./operations/vault-bridge.ts";
 import {
@@ -3504,6 +3505,9 @@ export async function startEliza(
     const dbProvider = resolveEffectiveDbProvider(config);
     const pgliteDir = process.env.PGLITE_DATA_DIR;
     const postgresUrl = process.env.POSTGRES_URL;
+    // Checks the RESOLVED provider (config + env), not just whether
+    // POSTGRES_URL exists - see runtime/database-guard.ts.
+    enforceDatabaseGuard(dbProvider);
     logger.info(
       `[eliza] Database provider: ${dbProvider}` +
         (dbProvider === "pglite" && pgliteDir
