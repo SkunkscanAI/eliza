@@ -41,6 +41,8 @@ import type { RuntimeDb } from "../skunkscan/candidates/sql";
 import { skunkscanEmailService } from "../skunkscan/email/service";
 import { buildPasswordResetEmail, buildVerificationEmail } from "../skunkscan/email/templates";
 import { buildPasswordResetLink, buildVerificationLink } from "../skunkscan/email/links";
+import { deleteAccount } from "../skunkscan/auth/accountDeletion";
+import { deleteAccountRateLimiter } from "../skunkscan/auth/rate-limit";
 
 type JsonHelper = (res: http.ServerResponse, data: unknown, status?: number) => void;
 type ErrorHelper = (res: http.ServerResponse, message: string, status?: number) => void;
@@ -429,6 +431,53 @@ export async function handleSkunkScanAuthRoute(
     }
 
     helpers.json(res, { user: toPublicUser(user) }, 200);
+    return true;
+  }
+
+  if (pathname === "/api/skunkscan/auth/delete-account") {
+    if (method !== "POST") {
+      helpers.error(res, "Method not allowed", 405);
+      return true;
+    }
+
+    if (!db) {
+      helpers.error(res, "Accounts are not available in this environment.", 503);
+      return true;
+    }
+
+    const user = await resolveSessionUser(req, res, db);
+    if (!user) {
+      helpers.error(res, "Not logged in.", 401);
+      return true;
+    }
+
+    if (!deleteAccountRateLimiter.check(user.id)) {
+      helpers.error(res, "Too many attempts. Please try again later.", 429);
+      return true;
+    }
+
+    const body = await helpers.readJsonBody(req, res);
+    if (!body) return true;
+
+    // A valid session alone is not enough to destroy an account - the
+    // password is asked for again (403, not 401: the user IS logged in).
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!password || !(await verifyPassword(password, user.passwordHash))) {
+      helpers.error(res, "Incorrect password.", 403);
+      return true;
+    }
+
+    const deleted = await deleteAccount(db, user.id);
+    // Replaces the Set-Cookie resolveSessionUser may have just set for a
+    // renewed session.
+    clearSessionCookie(res);
+
+    if (!deleted) {
+      helpers.error(res, "Account not found.", 404);
+      return true;
+    }
+
+    helpers.json(res, { deleted: true }, 200);
     return true;
   }
 

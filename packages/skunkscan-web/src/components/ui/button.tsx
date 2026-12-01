@@ -16,6 +16,7 @@ const buttonVariants = cva(
         primary: "bg-signal-green text-ink-950 hover:bg-signal-green-dark active:bg-signal-green-dark",
         secondary: "bg-ink-800 text-ink-50 hover:bg-ink-700 active:bg-ink-600 border border-ink-700",
         ghost: "bg-transparent text-ink-100 hover:bg-ink-800 active:bg-ink-700",
+        danger: "bg-signal-red text-ink-950 hover:opacity-90 active:opacity-80",
       },
       size: {
         default: "h-11 px-5 text-base",
