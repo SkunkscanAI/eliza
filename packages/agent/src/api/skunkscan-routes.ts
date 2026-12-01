@@ -8,6 +8,7 @@ import { handleSkunkScanAuthRoute, resolveSessionUser } from "./skunkscan-auth-r
 import { handleSkunkScanInvestigationsRoute } from "./skunkscan-investigations-routes";
 import { InvestigationStore } from "../skunkscan/investigations/store";
 import { buildInvestigationCaseFromWalletResult } from "../skunkscan/investigations/fromWalletResult";
+import { shouldSaveToHistory } from "../skunkscan/investigations/historyPolicy";
 import { logger } from "@elizaos/core";
 
 // Same cast used by services/approval/sql.ts and
@@ -132,7 +133,13 @@ export async function handleSkunkScanRoute(
   // accountless tool would contradict its own copy). Never lets a save
   // failure change the response - a broken history write is never a
   // reason to fail a real investigation the user is actively waiting on.
-  if (db && result.status === "supported") {
+  // Bitcoin extended public keys are checked as normal but never saved (see
+  // shouldSaveToHistory).
+  if (
+    db &&
+    result.status === "supported" &&
+    shouldSaveToHistory(parsed.chain, parsed.address)
+  ) {
     const user = await resolveSessionUser(req, res, db);
     if (user) {
       try {
