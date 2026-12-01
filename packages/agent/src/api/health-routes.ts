@@ -2,6 +2,7 @@ import type http from "node:http";
 import type { AgentRuntime } from "@elizaos/core";
 import { hasTextGenerationHandler } from "@elizaos/core";
 import type { ElizaConfig } from "../config/config.ts";
+import { probeDatabase } from "../runtime/database-status.ts";
 import { detectRuntimeModel } from "./agent-model.ts";
 import type { ConnectorHealthMonitor } from "./connector-health.ts";
 
@@ -591,11 +592,17 @@ export async function handleHealthRoutes(
     const ready =
       state.agentState !== "starting" && state.agentState !== "restarting";
 
+    // A real `SELECT 1` plus the adapter actually in use - the runtime merely
+    // existing says nothing about the database. Status stays 200 either way;
+    // deploy gating uses GET /api/skunkscan/ready, which returns 503.
+    const databaseProbe = await probeDatabase(runtime);
+
     json(res, {
       ready,
       canRespond: computeCanRespond(runtime, state.agentState),
       runtime: runtime ? "ok" : "not_initialized",
-      database: runtime ? "ok" : "unknown",
+      database: databaseProbe.status,
+      databaseProvider: databaseProbe.provider,
       plugins: {
         loaded: loadedPluginCount,
         failed: failedPluginCount,

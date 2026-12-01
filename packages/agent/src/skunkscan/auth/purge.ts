@@ -41,9 +41,9 @@ let purgeTimer: ReturnType<typeof setInterval> | undefined;
 async function runPurge(db: RuntimeDb): Promise<void> {
   try {
     const result = await purgeExpiredAuthRows(db);
-    if (result.sessions > 0 || result.tokens > 0) {
-      logger.info(result, "[SkunkscanAuth] purged expired sessions/tokens");
-    }
+    // Logged on EVERY run, including zero, so "is it running?" can be answered
+    // from the logs. Counts only - no row contents, ids or addresses.
+    logger.info(result, "[SkunkscanAuth] purge run finished: expired sessions and tokens deleted");
   } catch (error) {
     logger.warn(
       { error: error instanceof Error ? error.message : String(error) },
@@ -55,6 +55,10 @@ async function runPurge(db: RuntimeDb): Promise<void> {
 export function ensureAuthPurgeStarted(db: RuntimeDb): void {
   if (purgeTimer) return;
 
+  logger.info(
+    { everyHours: PURGE_INTERVAL_MS / (60 * 60 * 1000) },
+    "[SkunkscanAuth] expired sessions/tokens purge job started",
+  );
   void runPurge(db);
   purgeTimer = setInterval(() => void runPurge(db), PURGE_INTERVAL_MS);
 

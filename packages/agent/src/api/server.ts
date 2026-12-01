@@ -1955,6 +1955,10 @@ async function handleRequest(
   // before it ships, not after.
   const isSkunkScanInvestigationsEndpoint =
     method === "GET" && pathname === "/api/skunkscan/investigations";
+  // Railway's deploy healthcheck calls this with no token (see
+  // handleSkunkScanRoute): it returns only booleans/provider names.
+  const isSkunkScanReadyEndpoint =
+    method === "GET" && pathname === "/api/skunkscan/ready";
   const isAuthProtectedPath = isAuthProtectedRoute(pathname);
 
   const canonicalizeRestartReason = (reason: string): string => {
@@ -2101,6 +2105,7 @@ async function handleRequest(
     !isSkunkScanWalletEndpoint &&
     !isSkunkScanAuthEndpoint &&
     !isSkunkScanInvestigationsEndpoint &&
+    !isSkunkScanReadyEndpoint &&
     !isPublicRuntimePluginRoute({
       runtime: state.runtime,
       method,

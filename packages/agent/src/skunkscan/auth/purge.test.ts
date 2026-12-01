@@ -1,3 +1,4 @@
+import { logger } from "@elizaos/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ensureAuthPurgeStarted, purgeExpiredAuthRows } from "./purge";
 import type { RuntimeDb } from "../candidates/sql";
@@ -41,8 +42,9 @@ describe("purgeExpiredAuthRows", () => {
 });
 
 describe("ensureAuthPurgeStarted", () => {
-  it("runs once immediately, is idempotent, and repeats every 6 hours", async () => {
+  it("runs once immediately, is idempotent, repeats every 6 hours, and logs start + every run", async () => {
     vi.useFakeTimers();
+    const info = vi.spyOn(logger, "info").mockImplementation(() => undefined);
     const { db } = fakeDb([0]);
 
     ensureAuthPurgeStarted(db);
@@ -52,5 +54,28 @@ describe("ensureAuthPurgeStarted", () => {
 
     await vi.advanceTimersByTimeAsync(6 * 60 * 60 * 1000);
     expect(db.execute).toHaveBeenCalledTimes(4);
+
+    const lines = info.mock.calls.map((call) => String(call[1]));
+    // exactly one "started" line (second ensure call is a no-op)...
+    expect(lines.filter((line) => line.includes("purge job started"))).toHaveLength(1);
+    // ...and one summary line per run, even though nothing was deleted (0/0).
+    const runs = info.mock.calls.filter((call) => String(call[1]).includes("purge run finished"));
+    expect(runs).toHaveLength(2);
+    for (const call of runs) {
+      expect(call[0]).toEqual({ sessions: 0, tokens: 0 });
+    }
+
+    info.mockRestore();
+  });
+
+  it("logs only counts - never row data (no ids, emails or addresses)", async () => {
+    const info = vi.spyOn(logger, "info").mockImplementation(() => undefined);
+    // Re-use the module's already-started timer by calling the purge path directly.
+    const { db } = fakeDb([2, 3]);
+    await purgeExpiredAuthRows(db);
+    // purgeExpiredAuthRows itself doesn't log; the per-run line (counts only) is
+    // asserted above. Nothing in this module logs a row.
+    expect(info).not.toHaveBeenCalled();
+    info.mockRestore();
   });
 });
