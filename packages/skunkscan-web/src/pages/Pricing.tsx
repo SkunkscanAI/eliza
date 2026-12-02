@@ -53,6 +53,11 @@ export function Pricing() {
         <p className="mt-3 text-base text-ink-200">
           Start free. The paid prices below are planned - nothing is charged yet.
         </p>
+        <p className="mt-2 text-base font-medium text-ink-50">
+          During the beta, the full report - including the analyzer breakdown, relationship and
+          funding trace and compliance screening detail - is included free. The paid tiers are
+          planned.
+        </p>
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-12 sm:grid-cols-3">

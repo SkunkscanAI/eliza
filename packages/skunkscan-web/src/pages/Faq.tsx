@@ -19,7 +19,7 @@ const FAQ_ITEMS = [
   {
     question: "Does checking a wallet cost anything?",
     answer:
-      "The Trust Check (green/yellow/red plus the reasons why) is free, with no account required. We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
+      "The Trust Check (green/yellow/red plus the reasons why) is free, with no account required (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
   },
   {
     question: "Do you store the addresses I check?",
