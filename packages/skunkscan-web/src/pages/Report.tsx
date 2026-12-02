@@ -155,6 +155,9 @@ export function Report() {
     patternAlerts,
     warnings,
   } = report;
+  // Only true when pattern detection actually ran for this chain. Otherwise
+  // nothing about patterns is shown - not even "none found".
+  const patternDetectionRan = report.patternDetectionRan === true;
 
   return (
     <div>
@@ -171,7 +174,7 @@ export function Report() {
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <div className="border-b border-ink-800 pb-4">
-          <ReportNav />
+          <ReportNav showPatternAlerts={patternDetectionRan} />
         </div>
 
         <ReportSection id="overview" title="Wallet Overview" subtitle={`${chain} · ${address}`}>
@@ -222,48 +225,50 @@ export function Report() {
             history (e.g. raise-and-drain), not a match against
             staticRegistry.ts or the OFAC list. See types.ts's
             WalletPatternAlert doc comment. */}
-        <ReportSection
-          id="pattern-alerts"
-          title="Pattern Alert"
-          subtitle="Wallet-to-wallet BTC raise-and-drain detection only, within the recently analyzed transaction sample - does not cover any other scam pattern"
-        >
-          {patternAlerts && patternAlerts.length > 0 ? (
-            <div className="space-y-3">
-              {patternAlerts.map((alert: {
-                patternId: string;
-                detectedAt: string;
-                evidenceSummary: string;
-                reviewStatus: string;
-              }) => (
-                <div
-                  key={`${alert.patternId}-${alert.detectedAt}`}
-                  className="rounded-lg border border-dashed border-ink-600 bg-ink-900/60 p-4"
-                >
-                  <p className="text-sm font-semibold text-ink-50">
-                    Pattern Alert: {alert.patternId.replace(/_/g, "-")}
-                  </p>
-                  <p className="mt-1 text-sm text-ink-200">
-                    This wallet matched a known scam behavior pattern (
-                    {alert.patternId.replace(/_/g, "-")}) on{" "}
-                    {new Date(alert.detectedAt).toISOString().slice(0, 10)}. {alert.evidenceSummary}
-                  </p>
-                  <p className="mt-2 text-xs text-ink-400">
-                    This is a behavioral observation, not a confirmed scam designation - and it only
-                    covers the raise-and-drain pattern, not token dumps, liquidity-pool removals, or
-                    activity outside the recently analyzed transaction sample.
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-ink-400">
-              No wallet-to-wallet BTC raise-and-drain pattern was found in the
-              {typeof transactionCountSample === "number" ? ` ${transactionCountSample} most recently analyzed` : " recently analyzed"}
-              {" "}transactions for this wallet. This does not cover any other scam pattern, or
-              activity outside that sample.
-            </p>
-          )}
-        </ReportSection>
+        {patternDetectionRan && (
+          <ReportSection
+            id="pattern-alerts"
+            title="Pattern Alert"
+            subtitle="Wallet-to-wallet BTC raise-and-drain detection only, within the recently analyzed transaction sample - does not cover any other scam pattern"
+          >
+            {patternAlerts && patternAlerts.length > 0 ? (
+              <div className="space-y-3">
+                {patternAlerts.map((alert: {
+                  patternId: string;
+                  detectedAt: string;
+                  evidenceSummary: string;
+                  reviewStatus: string;
+                }) => (
+                  <div
+                    key={`${alert.patternId}-${alert.detectedAt}`}
+                    className="rounded-lg border border-dashed border-ink-600 bg-ink-900/60 p-4"
+                  >
+                    <p className="text-sm font-semibold text-ink-50">
+                      Pattern Alert: {alert.patternId.replace(/_/g, "-")}
+                    </p>
+                    <p className="mt-1 text-sm text-ink-200">
+                      This wallet matched a known scam behavior pattern (
+                      {alert.patternId.replace(/_/g, "-")}) on{" "}
+                      {new Date(alert.detectedAt).toISOString().slice(0, 10)}. {alert.evidenceSummary}
+                    </p>
+                    <p className="mt-2 text-xs text-ink-400">
+                      This is a behavioral observation, not a confirmed scam designation - and it only
+                      covers the raise-and-drain pattern, not token dumps, liquidity-pool removals, or
+                      activity outside the recently analyzed transaction sample.
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-ink-400">
+                No wallet-to-wallet BTC raise-and-drain pattern was found in the
+                {typeof transactionCountSample === "number" ? ` ${transactionCountSample} most recently analyzed` : " recently analyzed"}
+                {" "}transactions for this wallet. This does not cover any other scam pattern, or
+                activity outside that sample.
+              </p>
+            )}
+          </ReportSection>
+        )}
 
         <ReportSection id="portfolio" title="Portfolio Summary">
           <StatGrid

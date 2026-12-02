@@ -22,6 +22,7 @@ import { getTokenPriceProvider } from "./providers/pricing/registry";
 import { createWalletInvestigation } from "./investigations/walletIntegration";
 import { runWalletPipeline } from "./pipeline/walletPipeline";
 import type { RuntimeDb } from "./candidates/sql";
+import { isPatternDetectionEnabled } from "./patterns/config";
 import {
   parseSolanaTransaction,
   ParsedWalletTransaction,
@@ -202,7 +203,19 @@ const CHAINS_WITH_LATENCY_GUARD: ReadonlySet<SupportedChain> = new Set([
   "bitcoin",
 ]);
 
+// Tells clients whether behavioural pattern detection actually ran, so they
+// never show a "no pattern found" statement for a check that didn't happen.
 export async function investigateWallet(
+  chain: SupportedChain,
+  address: string,
+  options?: { db?: RuntimeDb },
+): Promise<WalletInvestigationResult> {
+  const result = await investigateWalletWithTimeout(chain, address, options);
+
+  return { ...result, patternDetectionRan: isPatternDetectionEnabled(chain) };
+}
+
+async function investigateWalletWithTimeout(
   chain: SupportedChain,
   address: string,
   // Optional so every existing caller (standalone scripts, the

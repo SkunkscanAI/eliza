@@ -7,6 +7,7 @@ import {
   detectRaiseAndDrainPattern,
   RaiseAndDrainEvidence,
 } from "../patterns/raiseAndDrain";
+import { isPatternDetectionEnabled } from "../patterns/config";
 import { checkKnownLabelMatches } from "../patterns/knownLabelMatch";
 import { ScamPatternCandidateStore } from "../candidates/store";
 import type { RuntimeDb } from "../candidates/sql";
@@ -83,6 +84,10 @@ export async function analyzeWalletPatternAlerts(
   db: RuntimeDb | undefined,
   nowTimestamp: number = Math.floor(Date.now() / 1000),
 ): Promise<WalletPatternAlert[]> {
+  // Checked before anything else, including the stored-candidate lookup: a
+  // chain with detection off must not surface rows recorded earlier.
+  if (!isPatternDetectionEnabled(chain)) return [];
+
   // No persistence layer available (a standalone script/test, or a
   // deployment without a configured database) - the detector can still
   // run as pure computation over already-fetched relationships, it just
