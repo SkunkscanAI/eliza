@@ -19,12 +19,12 @@ const FAQ_ITEMS = [
   {
     question: "Does checking a wallet cost anything?",
     answer:
-      "The Trust Check (green/yellow/red plus the reasons why) is free, with no account required. We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
+      "The Trust Check (green/yellow/red plus the reasons why) is free, with no account required (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
   },
   {
     question: "Do you store the addresses I check?",
     answer:
-      "We're not going to overstate this with a promise we haven't built the infrastructure to back up yet - see How It Works and About for how seriously we take not overclaiming. If you have a specific privacy question, contact us directly and we'll give you a real answer rather than a boilerplate one.",
+      "Not if you're logged out - a free check is shown to you and not saved. If you have an account, the wallets you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
   },
   {
     question: "Which blockchains do you support?",

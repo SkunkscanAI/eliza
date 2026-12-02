@@ -182,7 +182,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
         <>
           <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-400">
             <ShieldCheck className="h-4 w-4 shrink-0" />
-            Free, no account needed. We never ask you to connect a wallet.
+            Free, no account needed (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet.
           </p>
           <p className="mt-1 pl-5 text-xs text-ink-400">
             Read-only analysis · We never request your seed phrase.
