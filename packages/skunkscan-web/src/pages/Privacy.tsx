@@ -45,8 +45,7 @@ export function Privacy() {
             when the server restarts. The result of a recent check may also be kept in the server's
             memory for up to 10 minutes so the same wallet isn't looked up twice; that cache is
             keyed only on the wallet address and is not linked to you. Your IP address may also
-            appear in our host's technical logs (see section 9). There is one exception, in
-            "Flagged wallets" below.
+            appear in our host's technical logs (see section 9).
           </p>
 
           <p>
@@ -95,14 +94,6 @@ export function Privacy() {
             <strong>Messages to us.</strong> If you write to {SUPPORT_EMAIL}, the message is
             forwarded to our team inbox (a Gmail account) and we keep it as long as we need to
             answer you and keep a record.
-          </p>
-
-          <p>
-            <strong>Flagged wallets.</strong> If a wallet's public transaction history matches a
-            known scam behaviour pattern, we may record that wallet address and the public
-            on-chain evidence so a person can review it. This is not linked to you, your account
-            or your IP address, and it can happen when anyone, logged in or not, checks that
-            wallet.
           </p>
         </LegalSection>
 
@@ -191,9 +182,6 @@ export function Privacy() {
               only on the wallet address and not linked to you.
             </li>
             <li>
-              <strong>Flagged wallets:</strong> [LEGAL REVIEW: retention period to be decided].
-            </li>
-            <li>
               <strong>Messages to {SUPPORT_EMAIL}:</strong> as long as needed to respond and keep
               a record [LEGAL REVIEW: period to be decided].
             </li>
@@ -239,8 +227,8 @@ export function Privacy() {
               Running your account and sending its emails: to provide the service you asked for.
             </li>
             <li>
-              Checking a wallet, limiting abuse, keeping the service secure and reviewing flagged
-              wallets: our legitimate interest in running a safe service.
+              Checking a wallet, limiting abuse and keeping the service secure: our legitimate
+              interest in running a safe service.
             </li>
             <li>
               Keeping records and answering your messages: our legitimate interest and legal
