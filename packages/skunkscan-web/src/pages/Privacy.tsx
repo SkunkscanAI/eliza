@@ -13,7 +13,7 @@ export function Privacy() {
       <p className="mt-2 text-sm text-ink-400">Last updated: {LAST_UPDATED}</p>
 
       <p className="mt-6 text-sm text-ink-200">
-        SkunkScan is in beta and free to use. These terms will be updated when paid plans launch.
+        SkunkScan is in beta and free to use. These pages will be updated when paid plans launch.
       </p>
 
       <div className="mt-8">

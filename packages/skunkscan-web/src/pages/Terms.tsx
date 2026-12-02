@@ -13,7 +13,7 @@ export function Terms() {
       <p className="mt-2 text-sm text-ink-400">Last updated: {LAST_UPDATED}</p>
 
       <p className="mt-6 text-sm text-ink-200">
-        SkunkScan is in beta and free to use. These terms will be updated when paid plans launch.
+        SkunkScan is in beta and free to use. These pages will be updated when paid plans launch.
       </p>
 
       <div className="mt-8">
@@ -48,6 +48,11 @@ export function Terms() {
             SkunkScan was able to check. Always use your own judgment before sending or receiving
             funds.
           </p>
+          <p>
+            SkunkScan's operator has also created a separate cryptocurrency token called SKSCAN. The
+            token is not part of the SkunkScan service: it gives no access, discounts or other
+            benefits here, and nothing on this site is a recommendation to buy, hold or sell it.
+          </p>
         </LegalSection>
 
         <LegalSection title="4. Accuracy and limitations">
@@ -68,7 +73,7 @@ export function Terms() {
         <LegalSection title="5. Free and paid tiers">
           <p>
             The Trust Check (green/yellow/red verdict with reasons) is free, with no account
-            required, and is expected to remain free going forward. To control costs and abuse, wallet checks (Trust Checks and full reports together) are limited: at present 2 a day from your network without an account and 5 a day with a free account, with further per-minute and service-wide limits. When the service-wide daily limit is reached, new checks pause until the next day. We may change these limits.
+            required, and is intended to stay free, but we may change this. To control costs and abuse, wallet checks (Trust Checks and full reports together) are limited: at present 2 a day from your network without an account and 5 a day with a free account, with further per-minute and service-wide limits. When the service-wide daily limit is reached, new checks pause until the next day. We may change these limits.
           </p>
           <p>
             SkunkScan has published two paid tiers - a one-off full investigation (€4.99 per

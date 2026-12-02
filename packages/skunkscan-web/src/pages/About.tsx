@@ -4,7 +4,7 @@ import { Button } from "../components/ui/button";
 const PRINCIPLES = [
   {
     title: "Real evidence, not vibes",
-    body: "Every score is built from data we can point to - a real transaction, a real balance, a real known-wallet match. If we can't verify something, it doesn't quietly count against - or for - a wallet.",
+    body: "Every score is built from data that can be pointed to - a real transaction, a real balance, a real known-wallet match. If something can't be verified, it doesn't quietly count against - or for - a wallet.",
   },
   {
     title: "Confidence is shown, not assumed",
@@ -12,11 +12,11 @@ const PRINCIPLES = [
   },
   {
     title: "Smaller and verified beats bigger and assumed",
-    body: "Our known-infrastructure and exchange registries only include entries we've independently verified against the source itself - an exchange's own published reserve addresses, not a third-party list we're trusting blind. That means our coverage is narrower than it could be if we cut that corner. We think that trade is worth it.",
+    body: "The known-infrastructure and exchange registries only include entries independently verified against the source itself - an exchange's own published reserve addresses, not a third-party list trusted blind. That means coverage is narrower than it could be with that corner cut. That trade is worth it.",
   },
   {
-    title: "We tell you what we don't cover",
-    body: "Our coverage has real, disclosed gaps - some structural (Bitcoin has no fungible-token standard), some partially built (we self-host the US Treasury's OFAC sanctions list, but EU/UK/UN sanctions lists and commercial adverse-media screening aren't connected yet). We'd rather you see the honest edge of what we know than assume our silence means \"nothing to worry about.\"",
+    title: "You are told what isn't covered",
+    body: "Coverage has real, disclosed gaps - some structural (Bitcoin has no fungible-token standard), some partially built (SkunkScan self-hosts the US Treasury's OFAC sanctions list, but EU/UK/UN sanctions lists and commercial adverse-media screening aren't connected yet). Better that you see the honest edge of what is known than assume silence means \"nothing to worry about.\"",
   },
 ];
 
@@ -27,16 +27,14 @@ export function About() {
         <h1 className="text-3xl font-bold text-ink-50 sm:text-4xl">About SkunkScan</h1>
         <p className="mt-4 text-base text-ink-200 sm:text-lg">
           SkunkScan exists for one moment: right before you send crypto to an address you're not
-          sure about - or before you accept it from one. The SkunkScan team built it to answer
-          that moment honestly - with real on-chain evidence, no guessing, and no pretending to
-          know more than we do.
+          sure about - or before you accept it from one. It is built and run by one person, to answer that moment honestly - with real on-chain evidence, no guessing, and no pretending to know more than it does.
         </p>
       </section>
 
       <section className="border-t border-ink-800 bg-ink-900/40">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
           <h2 className="text-2xl font-semibold text-ink-50 sm:text-3xl">
-            How we think about trust
+            How SkunkScan thinks about trust
           </h2>
           <div className="mt-8 space-y-6">
             {PRINCIPLES.map((principle) => (
@@ -51,11 +49,10 @@ export function About() {
 
       <section className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
         <h2 className="text-xl font-semibold text-ink-50 sm:text-2xl">
-          Want the full detail on what we check?
+          Want the full detail on what is checked?
         </h2>
         <p className="mt-3 text-sm text-ink-200 sm:text-base">
-          How It Works walks through the actual pipeline and the exact, real limitations of our
-          Bitcoin coverage.
+          How It Works walks through the actual pipeline and the exact, real limitations of the Bitcoin coverage.
         </p>
         <Button asChild size="lg" className="mt-6">
           <Link to="/how-it-works">Read how it works</Link>

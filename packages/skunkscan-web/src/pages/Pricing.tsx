@@ -35,7 +35,7 @@ const TIERS: Tier[] = [
     price: "€19.99",
     cadence: "per month",
     description: "For anyone checking wallets regularly.",
-    features: ["Everything in One-off", "Unlimited full investigations", "Priority support"],
+    features: ["Everything in One-off"],
     cta: "Coming soon",
   },
 ];
@@ -51,7 +51,7 @@ export function Pricing() {
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="text-3xl font-bold text-ink-50 sm:text-4xl">Simple, honest pricing</h1>
         <p className="mt-3 text-base text-ink-200">
-          Start free. Pay only if you want the full investigation.
+          Start free. The paid prices below are planned - nothing is charged yet.
         </p>
       </div>
 

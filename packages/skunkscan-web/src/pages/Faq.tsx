@@ -24,7 +24,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you store the addresses I check?",
     answer:
-      "Not if you're logged out - a free check is shown to you and not saved. If you have an account, the wallets you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub). One exception: if a wallet's public history matches a known scam pattern, we may record that wallet's address and the on-chain evidence for review - this isn't linked to you or any account. See the Privacy Policy for the full list.",
+      "Not if you're logged out - a free check is shown to you and not saved. If you have an account, the wallets you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
   },
   {
     question: "Which blockchains do you support?",

@@ -34,7 +34,7 @@ export function Home() {
           </h1>
           <p className="mt-4 text-base text-ink-200 sm:text-lg">
             Paste a wallet address and get a free, plain-language risk check before you send
-            crypto to it — or receive it from it. No account, no wallet connection, no catch.
+            crypto to it — or receive it from it. No wallet connection needed. 2 free checks a day, 5 with a free account.
           </p>
         </div>
 
