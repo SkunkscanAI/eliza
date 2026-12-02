@@ -13,7 +13,10 @@ import { requireBlockchainConnector } from "./chains/registry";
 // it needs the concrete class, not the generic connector returned by
 // requireBlockchainConnector().
 import { bitcoinBlockchainConnector } from "./chains/bitcoin";
-import { getBitcoinTransactionsDetailed } from "./blockchair";
+import {
+  getBitcoinTransactionsDetailed,
+  prefetchBitcoinDashboard,
+} from "./blockchair";
 import { WRAPPED_NATIVE_ASSET_ID } from "./providers/priceProvider";
 import { getTokenPriceProvider } from "./providers/pricing/registry";
 import { createWalletInvestigation } from "./investigations/walletIntegration";
@@ -1621,6 +1624,11 @@ warnings: investigationWarnings,
         // and every call below returns already-merged, multi-address-aware
         // data for xpub input, the same shape a single address would
         // produce. No xpub-vs-address branching needed here.
+        // One dashboard fetch (at the largest limit used below) answers the
+        // balance, the transaction list and the oldest-transaction stats, so
+        // this check bills one dashboard call instead of three.
+        await prefetchBitcoinDashboard(walletAddress, TRANSACTION_LIST_LIMIT);
+
         const nativeBalanceResult =
           await connector.getNativeBalance(walletAddress);
 

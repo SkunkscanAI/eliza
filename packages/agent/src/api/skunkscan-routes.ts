@@ -1,7 +1,11 @@
 import type http from "node:http";
 import type { IAgentRuntime } from "@elizaos/core";
 import { investigateWallet } from "../skunkscan/wallet";
-import { isSupportedChain, SUPPORTED_CHAINS, SupportedChain } from "../skunkscan/types";
+import type { SupportedChain } from "../skunkscan/types";
+import { getEnabledChains, isChainEnabled } from "../skunkscan/abuse/config";
+import { runGuardedCheck, type LimitedReply } from "../skunkscan/abuse/checkGuard";
+import { configureBudgetDb } from "../skunkscan/abuse/blockchairBudget";
+import { resolveClientAddress } from "../skunkscan/auth/client-address";
 import { buildTrustCheckCard } from "../skunkscan/analyzers/trustCheckCard";
 import type { RuntimeDb } from "../skunkscan/candidates/sql";
 import { handleSkunkScanAuthRoute, resolveSessionUser } from "./skunkscan-auth-routes";
@@ -55,15 +59,15 @@ async function readWalletRequest(
   const body = await helpers.readJsonBody(req, res);
   if (!body) return null;
 
-  const chain = typeof body.chain === "string" ? body.chain : "solana";
+  const chain = typeof body.chain === "string" ? body.chain : getEnabledChains()[0];
   const address = typeof body.address === "string" ? body.address : "";
 
-  if (!isSupportedChain(chain)) {
+  if (!isChainEnabled(chain)) {
     helpers.json(
       res,
       {
         error: "Unsupported chain",
-        supportedChains: SUPPORTED_CHAINS,
+        supportedChains: getEnabledChains(),
       },
       400,
     );
@@ -93,6 +97,7 @@ export async function handleSkunkScanRoute(
 
   // Idempotent - starts the scheduled purge of expired sessions/tokens once.
   if (db) ensureAuthPurgeStarted(db);
+  configureBudgetDb(db);
 
   // Deploy-gating readiness for Railway's healthcheck: 503 unless the database
   // answers and (on Railway) is real Postgres. Deliberately separate from
@@ -136,10 +141,15 @@ export async function handleSkunkScanRoute(
     const parsed = await readWalletRequest(req, res, helpers);
     if (!parsed) return true;
 
-    const result = await investigateWallet(parsed.chain, parsed.address, { db });
-    const card = buildTrustCheckCard(result);
+    const outcome = await guardedInvestigation(req, res, db, parsed);
+    if (outcome.limited) {
+      sendLimited(res, outcome, helpers);
+      return true;
+    }
 
-    helpers.json(res, card, result.status === "supported" ? 200 : 400);
+    const card = buildTrustCheckCard(outcome.result);
+
+    helpers.json(res, card, outcome.result.status === "supported" ? 200 : 400);
     return true;
   }
 
@@ -155,7 +165,12 @@ export async function handleSkunkScanRoute(
   const parsed = await readWalletRequest(req, res, helpers);
   if (!parsed) return true;
 
-  const result = await investigateWallet(parsed.chain, parsed.address, { db });
+  const outcome = await guardedInvestigation(req, res, db, parsed);
+  if (outcome.limited) {
+    sendLimited(res, outcome, helpers);
+    return true;
+  }
+  const result = outcome.result;
 
   // Auto-save to the logged-in user's search history - deliberately only
   // here, not on /trust-check above (the homepage widget is explicitly
@@ -164,13 +179,14 @@ export async function handleSkunkScanRoute(
   // failure change the response - a broken history write is never a
   // reason to fail a real investigation the user is actively waiting on.
   // Bitcoin extended public keys are checked as normal but never saved (see
-  // shouldSaveToHistory).
+  // shouldSaveToHistory). Runs for cached results too - a cache hit is still
+  // a check the logged-in user made.
   if (
     db &&
     result.status === "supported" &&
     shouldSaveToHistory(parsed.chain, parsed.address)
   ) {
-    const user = await resolveSessionUser(req, res, db);
+    const user = outcome.user;
     if (user) {
       try {
         const investigation = buildInvestigationCaseFromWalletResult(
@@ -191,4 +207,43 @@ export async function handleSkunkScanRoute(
 
   helpers.json(res, result, result.status === "supported" ? 200 : 400);
   return true;
+}
+
+type StoredUserLike = NonNullable<Awaited<ReturnType<typeof resolveSessionUser>>>;
+
+// Resolves who is asking (logged-in account, renewing the session cookie as a
+// side effect exactly like the history save always did, or just the client
+// address) and runs the check through the abuse guard.
+async function guardedInvestigation(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  db: RuntimeDb | undefined,
+  parsed: { chain: SupportedChain; address: string },
+): Promise<
+  | (LimitedReply & { user?: undefined })
+  | {
+      limited: false;
+      result: Awaited<ReturnType<typeof investigateWallet>>;
+      cached: boolean;
+      user: StoredUserLike | null;
+    }
+> {
+  const user = await resolveSessionUser(req, res, db);
+  const outcome = await runGuardedCheck({
+    visitor: { ip: resolveClientAddress(req), userId: user?.id ?? null },
+    chain: parsed.chain,
+    address: parsed.address,
+    investigate: () => investigateWallet(parsed.chain, parsed.address, { db }),
+  });
+  return outcome.limited ? outcome : { ...outcome, user };
+}
+
+function sendLimited(
+  res: http.ServerResponse,
+  reply: LimitedReply,
+  helpers: { json: JsonHelper },
+): void {
+  res.setHeader("Retry-After", String(reply.retryAfterSeconds));
+  res.setHeader("Cache-Control", "no-store");
+  helpers.json(res, reply.body, reply.status);
 }

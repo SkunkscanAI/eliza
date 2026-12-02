@@ -41,6 +41,12 @@
 // case encountered while testing the keyless tier above, which returned
 // exactly that shape (HTTP 200, data: null, context.error populated).
 
+import {
+  assertBudgetAvailable,
+  recordBlockchairUnits,
+} from "./abuse/blockchairBudget";
+import { getAbuseConfig } from "./abuse/config";
+
 const BLOCKCHAIR_BASE_URL = "https://api.blockchair.com/bitcoin";
 
 function getBlockchairApiKey(): string {
@@ -103,6 +109,10 @@ async function callBlockchairRestWithContext<T>(
 ): Promise<{ data: T; context: BlockchairContext | undefined }> {
   const apiKey = getBlockchairApiKey();
 
+  // Stops here (before any network call) once the day's Blockchair budget is
+  // used up - see abuse/blockchairBudget.ts.
+  assertBudgetAvailable();
+
   const url = new URL(`${BLOCKCHAIR_BASE_URL}${path}`);
 
   for (const [key, value] of Object.entries(searchParams)) {
@@ -128,20 +138,27 @@ async function callBlockchairRestWithContext<T>(
 
     if (!response.ok) {
       let blockchairMessage: string | null = null;
+      let failedCost: number | undefined;
 
       try {
         const body = (await response.json()) as {
           context?: BlockchairContext;
         };
         blockchairMessage = body.context?.error ?? null;
+        failedCost = body.context?.request_cost;
       } catch {
         // Body wasn't JSON (or was empty) - fall back to status-only.
       }
 
+      // A failed call may still be billed; count what Blockchair says, else 1.
+      await recordBlockchairUnits(failedCost ?? 1);
       throw new BlockchairRequestError(response.status, blockchairMessage);
     }
 
     const envelope = (await response.json()) as BlockchairEnvelope<T>;
+
+    // Count the real cost Blockchair reports for this call (1 if it doesn't).
+    await recordBlockchairUnits(envelope.context?.request_cost ?? 1);
 
     // Blockchair signals real errors (rate limits, invalid input, IP
     // blacklisting) with HTTP 200 and data: null, not a non-2xx status - a
@@ -157,6 +174,8 @@ async function callBlockchairRestWithContext<T>(
     return { data: envelope.data, context: envelope.context };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
+      // A timed-out call may still have been billed.
+      await recordBlockchairUnits(1);
       throw new Error(
         `Blockchair request timed out after ${BLOCKCHAIR_TIMEOUT_MS}ms (${path})`,
       );
@@ -232,7 +251,7 @@ function clampTransactionLimit(limit: number | undefined): number {
   return Math.max(1, Math.min(MAX_TRANSACTION_LIMIT, Math.trunc(limit)));
 }
 
-export async function getBitcoinAddressDashboard(
+async function fetchBitcoinAddressDashboard(
   address: string,
   options: { limit?: number } = {},
 ): Promise<BlockchairAddressDashboard> {
@@ -309,7 +328,7 @@ export type BlockchairXpubDashboard = {
   transactions: BlockchairTransactionSummary[];
 };
 
-export async function getBitcoinXpubDashboard(
+async function fetchBitcoinXpubDashboard(
   xpub: string,
   options: { limit?: number } = {},
 ): Promise<BlockchairXpubDashboard> {
@@ -368,6 +387,126 @@ export async function getBitcoinXpubDashboard(
     addresses: entry.addresses,
     transactions: entry.transactions,
   };
+}
+
+// One investigation needs the SAME dashboard three times (balance, transaction
+// list, oldest-transaction stats - they differ only in `limit`), and each
+// Blockchair call is billed. The dashboard response always carries the
+// address/xpub stats and the transactions up to `limit`, so a response fetched
+// with a larger limit answers every smaller-limit request for the same input.
+// Kept for a short time only, in memory, keyed on the address/xpub (no visitor
+// data); a failed fetch is never kept.
+const DASHBOARD_MEMO_TTL_MS = 30_000;
+const DASHBOARD_MEMO_MAX_ENTRIES = 200;
+
+type DashboardMemoEntry = {
+  limit: number;
+  expiresAt: number;
+  promise: Promise<unknown>;
+};
+
+const dashboardMemo = new Map<string, DashboardMemoEntry>();
+
+function memoizedDashboard<T>(
+  key: string,
+  limit: number,
+  fetcher: (fetchLimit: number) => Promise<T>,
+): Promise<T> {
+  const now = Date.now();
+  const existing = dashboardMemo.get(key);
+
+  if (existing && now < existing.expiresAt && existing.limit >= limit) {
+    return existing.promise as Promise<T>;
+  }
+
+  if (dashboardMemo.size >= DASHBOARD_MEMO_MAX_ENTRIES) {
+    for (const [memoKey, entry] of dashboardMemo) {
+      if (now >= entry.expiresAt) dashboardMemo.delete(memoKey);
+    }
+    if (dashboardMemo.size >= DASHBOARD_MEMO_MAX_ENTRIES) dashboardMemo.clear();
+  }
+
+  const promise = fetcher(limit);
+  dashboardMemo.set(key, { limit, expiresAt: now + DASHBOARD_MEMO_TTL_MS, promise });
+  promise.catch(() => {
+    if (dashboardMemo.get(key)?.promise === promise) dashboardMemo.delete(key);
+  });
+
+  return promise;
+}
+
+export async function getBitcoinAddressDashboard(
+  address: string,
+  options: { limit?: number } = {},
+): Promise<BlockchairAddressDashboard> {
+  if (!address || address.trim().length === 0) {
+    throw new Error("Bitcoin address is required");
+  }
+
+  const trimmedAddress = address.trim();
+  const limit = clampTransactionLimit(options.limit);
+  const dashboard = await memoizedDashboard(
+    `address:${trimmedAddress}`,
+    limit,
+    (fetchLimit) =>
+      fetchBitcoinAddressDashboard(trimmedAddress, { limit: fetchLimit }),
+  );
+
+  return {
+    address: dashboard.address,
+    transactions: dashboard.transactions.slice(0, limit),
+  };
+}
+
+export async function getBitcoinXpubDashboard(
+  xpub: string,
+  options: { limit?: number } = {},
+): Promise<BlockchairXpubDashboard> {
+  if (!xpub || xpub.trim().length === 0) {
+    throw new Error("Bitcoin extended public key is required");
+  }
+
+  const trimmedXpub = xpub.trim();
+  const limit = clampTransactionLimit(options.limit);
+  const dashboard = await memoizedDashboard(
+    `xpub:${trimmedXpub}`,
+    limit,
+    (fetchLimit) =>
+      fetchBitcoinXpubDashboard(trimmedXpub, { limit: fetchLimit }),
+  );
+
+  return {
+    xpub: dashboard.xpub,
+    addresses: dashboard.addresses,
+    transactions: dashboard.transactions.slice(0, limit),
+  };
+}
+
+/**
+ * Fetches the dashboard once, at the largest limit an investigation will
+ * need, so the balance / list / oldest-transaction lookups that follow are
+ * answered from it instead of costing three separate calls. Errors are left
+ * to the later lookups, which report them as they always did.
+ */
+export async function prefetchBitcoinDashboard(
+  input: string,
+  limit: number,
+): Promise<void> {
+  try {
+    if (isBitcoinXpub(input)) {
+      await getBitcoinXpubDashboard(input, { limit });
+    } else {
+      await getBitcoinAddressDashboard(input, { limit });
+    }
+  } catch {
+    // The real lookups below will surface the same failure with their own
+    // error handling.
+  }
+}
+
+/** Test helper. */
+export function resetDashboardMemoForTests(): void {
+  dashboardMemo.clear();
 }
 
 type BlockchairTransactionDashboardEntry = {
@@ -514,12 +653,43 @@ function chunkArray<T>(items: T[], size: number): T[][] {
 // interface's context-free getTokenPrices(tokenIds) shape (see
 // providers/pricing/bitcoin.ts) without needing to thread an
 // already-fetched price value through the wallet investigation pipeline.
-export async function getBitcoinMarketPriceUsd(): Promise<number | null> {
-  const { context } = await callBlockchairRestWithContext<unknown>("/stats");
+let cachedMarketPrice: { priceUsd: number; expiresAt: number } | null = null;
+let inflightMarketPrice: Promise<number | null> | null = null;
 
-  return typeof context?.market_price_usd === "number"
-    ? context.market_price_usd
-    : null;
+// Cached for SKUNKSCAN_PRICE_CACHE_TTL_SECONDS (default 60s): the price moves
+// slowly relative to how often checks arrive, and every uncached call costs a
+// Blockchair request unit.
+export async function getBitcoinMarketPriceUsd(): Promise<number | null> {
+  const now = Date.now();
+  if (cachedMarketPrice && now < cachedMarketPrice.expiresAt) {
+    return cachedMarketPrice.priceUsd;
+  }
+  if (inflightMarketPrice) return inflightMarketPrice;
+
+  inflightMarketPrice = (async () => {
+    const { context } = await callBlockchairRestWithContext<unknown>("/stats");
+    const priceUsd =
+      typeof context?.market_price_usd === "number"
+        ? context.market_price_usd
+        : null;
+    if (priceUsd !== null) {
+      cachedMarketPrice = {
+        priceUsd,
+        expiresAt: Date.now() + getAbuseConfig().priceCacheTtlMs,
+      };
+    }
+    return priceUsd;
+  })().finally(() => {
+    inflightMarketPrice = null;
+  });
+
+  return inflightMarketPrice;
+}
+
+/** Test helper. */
+export function resetMarketPriceCacheForTests(): void {
+  cachedMarketPrice = null;
+  inflightMarketPrice = null;
 }
 
 // Blockchair's "time" field is "YYYY-MM-DD HH:MM:SS" UTC (every timestamp

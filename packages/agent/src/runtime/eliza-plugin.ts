@@ -71,6 +71,7 @@ import { resolveDefaultAgentWorkspaceDir } from "../shared/workspace-resolution.
 import { scamPatternCandidatesSchema } from "../skunkscan/candidates/schema.ts";
 import { authSchema } from "../skunkscan/auth/schema.ts";
 import { investigationsSchema } from "../skunkscan/investigations/schema.ts";
+import { abuseSchema } from "../skunkscan/abuse/schema.ts";
 import { registerTriggerTaskWorker } from "../triggers/runtime.ts";
 
 import { setCustomActionsRuntime } from "./custom-actions.ts";
@@ -138,6 +139,7 @@ export function createElizaPlugin(config?: ElizaPluginConfig): Plugin {
       ...scamPatternCandidatesSchema,
       ...authSchema,
       ...investigationsSchema,
+      ...abuseSchema,
     },
 
     services: [

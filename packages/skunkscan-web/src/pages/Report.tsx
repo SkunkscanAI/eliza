@@ -13,6 +13,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "../components/ui/icons";
 import { Button } from "../components/ui/button";
 import { enabledChainsLabel, isChainEnabled } from "../lib/chains";
+import { readLimitNotice, type LimitNotice } from "../lib/limitNotice";
+import { LimitNoticeBox } from "../components/LimitNoticeBox";
 
 // This service is deployed standalone - see TrustCheckWidget.tsx's
 // identical constant and comment for why this needs to be absolute.
@@ -36,6 +38,7 @@ export function Report() {
   const { chain, address } = useParams<{ chain: string; address: string }>();
   const [report, setReport] = useState<FullReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<LimitNotice | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Chains the public site doesn't offer (see lib/chains.ts's ENABLED_CHAINS)
@@ -47,14 +50,28 @@ export function Report() {
 
     setLoading(true);
     setError(null);
+    setNotice(null);
 
     fetch(`${API_BASE_URL}/api/skunkscan/wallet`, {
       method: "POST",
+      // Sends the login cookie (if any): a signed-in visitor gets their
+      // account's allowance, and the search is saved to their history.
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chain, address }),
     })
-      .then((res) => res.json())
-      .then((body: FullReport) => {
+      .then(async (res) => {
+        // 429 / 503 carry a message body, not a report - handle before parsing.
+        const limitNotice = await readLimitNotice(res);
+        if (limitNotice) return { limitNotice, report: null };
+        return { limitNotice: null, report: (await res.json()) as FullReport };
+      })
+      .then((outcome) => {
+        if (outcome.limitNotice) {
+          setNotice(outcome.limitNotice);
+          return;
+        }
+        const body = outcome.report;
         if (body.status !== "supported") {
           setError(body.summary || "Could not investigate this wallet.");
           return;
@@ -84,6 +101,14 @@ export function Report() {
     return (
       <div className="mx-auto max-w-5xl px-4 py-16 text-center text-ink-400 sm:px-6">
         Loading full investigation…
+      </div>
+    );
+  }
+
+  if (notice) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+        <LimitNoticeBox notice={notice} />
       </div>
     );
   }
