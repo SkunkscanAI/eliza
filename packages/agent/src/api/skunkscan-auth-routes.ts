@@ -168,7 +168,7 @@ export async function handleSkunkScanAuthRoute(
     }
 
     if (!registerRateLimiter.check(resolveClientAddress(req))) {
-      helpers.error(res, "Too many registration attempts. Please try again later.", 429);
+      helpers.error(res, "Too many registration attempts. Please try again in about 15 minutes.", 429);
       return true;
     }
 
@@ -373,7 +373,7 @@ export async function handleSkunkScanAuthRoute(
     }
 
     if (!loginRateLimiter.check(resolveClientAddress(req))) {
-      helpers.error(res, "Too many login attempts. Please try again later.", 429);
+      helpers.error(res, "Too many login attempts. Please try again in about 15 minutes.", 429);
       return true;
     }
 

@@ -4,34 +4,45 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { API_BASE_URL } from "../lib/api";
 
-// Always shows the identical success state regardless of whether the email
-// is actually registered - mirrors the backend's own no-enumeration design
-// on POST /forgot-password (same generic response either way). A UI that
-// branched on the response here would defeat the point of that backend
-// design by letting a different frontend state leak which emails exist.
+// Shows the identical success state whether or not the email is registered -
+// mirrors the backend's own no-enumeration design on POST /forgot-password.
+// The only two exceptions say nothing about any account: a 429 (the limit is
+// counted per network, before the email is looked up) and a request that never
+// reached the server.
+const TOO_MANY_REQUESTS = "Too many requests, please try again in about 15 minutes.";
+const UNREACHABLE = "Something went wrong reaching SkunkScan. Please try again.";
+
 export function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (loading) return;
 
     setLoading(true);
+    setError(null);
+
     try {
-      await fetch(`${API_BASE_URL}/api/skunkscan/auth/forgot-password`, {
+      const response = await fetch(`${API_BASE_URL}/api/skunkscan/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim() }),
       });
+
+      if (response.status === 429) {
+        setError(TOO_MANY_REQUESTS);
+        return;
+      }
+
+      // Every other answer gets the same generic confirmation.
+      setSubmitted(true);
     } catch {
-      // Deliberately ignored - see the no-enumeration note above. A network
-      // failure still shows the same generic confirmation; there's nothing
-      // safe to tell the user differently.
+      setError(UNREACHABLE);
     } finally {
       setLoading(false);
-      setSubmitted(true);
     }
   }
 
@@ -70,6 +81,12 @@ export function ForgotPassword() {
             onChange={(event) => setEmail(event.target.value)}
           />
         </div>
+
+        {error && (
+          <p className="text-sm text-signal-red" role="alert">
+            {error}
+          </p>
+        )}
 
         <Button type="submit" size="lg" disabled={loading} className="mt-2">
           {loading ? "Sending…" : "Send reset link"}
