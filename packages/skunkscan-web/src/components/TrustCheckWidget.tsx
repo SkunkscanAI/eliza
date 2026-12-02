@@ -41,6 +41,7 @@ type TrustCheckCard = {
   exposureDisplay?: string;
   scopeDisclosure: string;
   patternAlerts: TrustCheckPatternAlert[];
+  patternDetectionRan?: boolean;
   warnings: string[];
 };
 
@@ -222,7 +223,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
               free card (not gated behind the full report) since the whole
               point is catching brand-new scams no list contains, at the
               moment it can actually stop a payment. */}
-          {card.patternAlerts.length > 0 && (
+          {card.patternDetectionRan === true && card.patternAlerts.length > 0 && (
             <div className="mt-4 space-y-2">
               {card.patternAlerts.map((alert) => (
                 <div

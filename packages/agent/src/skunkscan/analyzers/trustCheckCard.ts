@@ -52,7 +52,8 @@ export function buildTrustCheckCard(
     // Surfaced on every tier, independent of tier/verdict - a behavioral
     // pattern alert is not a list match and must never be silently folded
     // into the risk/trust/exposure verdict this card otherwise carries.
-    patternAlerts: result.patternAlerts ?? [],
+    patternAlerts: result.patternDetectionRan ? (result.patternAlerts ?? []) : [],
+    patternDetectionRan: result.patternDetectionRan === true,
     warnings: result.warnings,
   };
 }

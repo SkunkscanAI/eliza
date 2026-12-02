@@ -1008,6 +1008,9 @@ export type WalletTrustCheckCard = {
   // deliberately independent of the list-based risk/trust/exposure
   // verdict this card otherwise carries.
   patternAlerts: WalletPatternAlert[];
+  // False when pattern detection is off for this chain - the client then shows
+  // nothing about patterns at all.
+  patternDetectionRan: boolean;
   warnings: string[];
 };
 
@@ -1756,6 +1759,8 @@ export type WalletInvestigationResult = {
   // never be merged into hasKnownScamExposure or the scam/rug_pull
   // categories - see analyzers/patternAlerts.ts.
   patternAlerts?: WalletPatternAlert[];
+  // Set by investigateWallet() on every result.
+  patternDetectionRan?: boolean;
   summary: string;
   warnings: string[];
 };

@@ -19,6 +19,7 @@ import { analyzeInvestigationNarrative } from "../analyzers/investigationNarrati
 import { analyzeInvestigationReplay } from "../analyzers/investigationReplay";
 import { analyzeInvestigationReport } from "../analyzers/investigationReport";
 import { analyzeWalletPatternAlerts } from "../analyzers/patternAlerts";
+import { isPatternDetectionEnabled } from "../patterns/config";
 import { analyzeWalletPortfolio } from "../analyzers/portfolio";
 import { analyzeProtocolIntelligence } from "../analyzers/protocolIntelligence";
 import { analyzeWalletProtocols } from "../analyzers/protocols";
@@ -323,6 +324,7 @@ export async function runWalletPipeline(
     exposure,
     transactionRisk,
     patternAlerts,
+    isPatternDetectionEnabled(input.chain),
   );
 
   const assessment = analyzeWalletAssessment(

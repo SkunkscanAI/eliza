@@ -30,7 +30,7 @@ const SCORES = [
   },
   {
     name: "Transaction Risk",
-    body: "A narrower, wallet-context risk read specifically about the transaction-level patterns SkunkScan analyzed, as distinct from the broader Risk score above.",
+    body: "A narrower, wallet-context risk read specifically about the recent transaction activity SkunkScan analyzed, as distinct from the broader Risk score above.",
   },
   {
     name: "Smart Money",

@@ -13,10 +13,12 @@ const SECTIONS = [
 
 // Anchor nav for the 9 report sections - a PDF gets this for free from
 // pagination, a single scrolling webpage doesn't, especially on mobile.
-export function ReportNav() {
+export function ReportNav({ showPatternAlerts }: { showPatternAlerts: boolean }) {
+  const sections = SECTIONS.filter((section) => showPatternAlerts || section.id !== "pattern-alerts");
+
   return (
     <nav className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 pb-3 text-sm sm:mx-0 sm:flex-wrap sm:px-0">
-      {SECTIONS.map((section) => (
+      {sections.map((section) => (
         <a
           key={section.id}
           href={`#${section.id}`}
