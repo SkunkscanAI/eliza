@@ -1866,7 +1866,9 @@ warnings: investigationWarnings,
           balance: walletBalance,
           tokenHoldings,
           recentTransactions,
-          oldestTransactionId: oldestTransaction.transactionId ?? undefined,
+          // Deliberately not passed on: age stays exactly as it was (a timestamp
+          // from the address statistics). The id is used only for funding, above.
+          oldestTransactionId: undefined,
           oldestTransactionTimestamp:
             oldestTransaction.timestamp ?? undefined,
           firstParsedTransaction,

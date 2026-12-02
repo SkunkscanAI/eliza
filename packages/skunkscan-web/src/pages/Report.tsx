@@ -4,6 +4,7 @@ import { ReportSummaryBar } from "../components/report/ReportSummaryBar";
 import { ReportNav } from "../components/report/ReportNav";
 import { ReportSection } from "../components/report/ReportSection";
 import { StatGrid } from "../components/report/StatGrid";
+import { FundingSource } from "../components/report/FundingSource";
 import { ScoreCard } from "../components/report/ScoreCard";
 import { SignalList } from "../components/report/SignalList";
 import { RelationshipsList } from "../components/report/RelationshipsList";
@@ -496,18 +497,7 @@ export function Report() {
           title="Relationships"
           subtitle={`${relationships?.relationshipCount ?? 0} counted (${relationships?.knownInfrastructureCount ?? 0} known-infrastructure, shown but excluded from that count)`}
         >
-          {funding?.fundingWallet && (
-            <div className="mb-6 rounded-lg border border-ink-800 p-4">
-              <h3 className="text-sm font-semibold text-ink-50">Funding source</h3>
-              <StatGrid
-                stats={[
-                  { label: "Funded by", value: funding.fundingSourceLabel?.label ?? "Unknown" },
-                  { label: "Source type", value: funding.fundingSourceType ?? "unknown" },
-                  { label: "Amount", value: funding.fundingAmountNative != null ? `${funding.fundingAmountNative} ${balance?.nativeSymbol ?? ""}` : "-" },
-                ]}
-              />
-            </div>
-          )}
+          <FundingSource funding={funding} nativeSymbol={balance?.nativeSymbol ?? ""} />
           <RelationshipsList relationships={relationships?.relationships ?? []} />
           {relationships?.notes?.length > 0 && (
             <div className="mt-6">

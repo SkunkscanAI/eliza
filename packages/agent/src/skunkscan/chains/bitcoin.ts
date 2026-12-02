@@ -14,6 +14,7 @@ import {
 import {
   BlockchairTransactionSummary,
   getBitcoinAddressDashboard,
+  getBitcoinOldestTransactionRows,
   getBitcoinTransaction,
   getBitcoinXpubDashboard,
   isBitcoinAddress,
@@ -184,6 +185,39 @@ export const bitcoinConnectorDescriptor: BlockchainConnectorDescriptor = {
     "Address validation is format-shape only (base58/bech32 prefix and length), not full checksum validation.",
   ],
 };
+
+// The id of the wallet's first RECEIVING transaction, accepted only when a row
+// carries exactly Blockchair's own first_seen_receiving time - never "the
+// oldest row we happen to have", which for a large wallet is not the first
+// (the bug that once made the Genesis wallet look new). Returns null when it
+// can't be established; funding then stays unknown and age is unaffected.
+// Several receiving transactions can share that time (same block): the last
+// one in Blockchair's newest-first order is used.
+async function findFirstReceivingTransactionId(
+  input: string,
+  firstSeenReceiving: string | null,
+  transactionCount: number,
+  listed: BlockchairTransactionSummary[],
+): Promise<string | null> {
+  if (!firstSeenReceiving) return null;
+
+  const pick = (rows: BlockchairTransactionSummary[]): string | null => {
+    const matches = rows.filter(
+      (row) => row.time === firstSeenReceiving && (row.balance_change ?? 0) > 0,
+    );
+    return matches.length > 0 ? matches[matches.length - 1].hash : null;
+  };
+
+  if (listed.length >= transactionCount) return pick(listed);
+
+  try {
+    return pick(await getBitcoinOldestTransactionRows(input, transactionCount));
+  } catch {
+    // A failed extra lookup must not fail the investigation. (A budget stop
+    // is still noticed by the budget tally and answered as "busy".)
+    return null;
+  }
+}
 
 export class BitcoinBlockchainConnector implements BlockchainConnector {
   readonly network = {
@@ -397,13 +431,17 @@ export class BitcoinBlockchainConnector implements BlockchainConnector {
       // these stats are present on every dashboard response regardless
       // of transaction count, so a wallet with far more history than any
       // single page (e.g. the Bitcoin Genesis address) is not
-      // misrepresented as newer than it is. limit:1 keeps the request
-      // cheap - only the stats object is needed here, not the
-      // transaction list.
-      const stats = isBitcoinXpub(trimmedAddress)
-        ? (await getBitcoinXpubDashboard(trimmedAddress, { limit: 1 })).xpub
-        : (await getBitcoinAddressDashboard(trimmedAddress, { limit: 1 }))
-            .address;
+      // misrepresented as newer than it is. The same response's newest-first
+      // transaction list is reused below to find the first transaction's id
+      // (for funding analysis); the AGE timestamp comes from the stats only.
+      const dashboard = isBitcoinXpub(trimmedAddress)
+        ? await getBitcoinXpubDashboard(trimmedAddress, {
+            limit: MAX_TRANSACTION_LIMIT,
+          }).then((d) => ({ stats: d.xpub, transactions: d.transactions }))
+        : await getBitcoinAddressDashboard(trimmedAddress, {
+            limit: MAX_TRANSACTION_LIMIT,
+          }).then((d) => ({ stats: d.address, transactions: d.transactions }));
+      const stats = dashboard.stats;
 
       const firstReceivingAt = parseBlockchairTimestamp(
         stats.first_seen_receiving ?? undefined,
@@ -427,14 +465,17 @@ export class BitcoinBlockchainConnector implements BlockchainConnector {
         });
       }
 
-      // No transaction hash is attached - this is a stat about the
-      // address, not one specific transaction record. analyzeWalletAge
-      // treats the timestamp itself as sufficient (transactionId is
-      // optional context there).
+      const firstTransactionId = await findFirstReceivingTransactionId(
+        trimmedAddress,
+        stats.first_seen_receiving ?? null,
+        stats.transaction_count ?? 0,
+        dashboard.transactions,
+      );
+
       return createSuccessResult({
         chainId: BITCOIN_CHAIN_ID,
         address: trimmedAddress,
-        transactionId: null,
+        transactionId: firstTransactionId,
         transaction: null,
         timestamp: Math.min(...candidateTimestamps),
         retrievedAt: new Date().toISOString(),

@@ -128,7 +128,15 @@ export function analyzeWalletFunding(
       fundingAmountToken: null,
       fundingTransferType: "native",
       fundingSourceType,
-      fundingSourceLabel,
+      // The lookup returns an "Unknown Wallet" placeholder for an address it
+      // doesn't know - for Bitcoin that is no label, so none is reported.
+      fundingSourceLabel:
+        chain === "bitcoin" && fundingSourceLabel?.category === "unknown"
+          ? null
+          : fundingSourceLabel,
+      ...(chain === "bitcoin"
+        ? { fundingSenderCount: firstTransaction.distinctSenderCount ?? null }
+        : {}),
       evidenceConfidence: confidenceAnalysis.level,
       confidenceAnalysis: {
         rawScore: confidenceAnalysis.score,
@@ -139,9 +147,18 @@ export function analyzeWalletFunding(
         reasons: confidenceAnalysis.reasons,
       },
       confidence,
-      notes: [
-        `Initial funding source was inferred from the first known incoming ${nativeSymbol} transfer.`,
-      ],
+      notes:
+        chain === "bitcoin"
+          ? [
+              `The funding wallet is a sender in this wallet's first transaction${
+                (firstTransaction.distinctSenderCount ?? 1) > 1
+                  ? ` - the one that supplied the most of ${firstTransaction.distinctSenderCount} distinct senders`
+                  : ""
+              }.`,
+            ]
+          : [
+              `Initial funding source was inferred from the first known incoming ${nativeSymbol} transfer.`,
+            ],
     };
   }
 

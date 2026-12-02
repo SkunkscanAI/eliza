@@ -20,6 +20,9 @@ export type ParsedWalletTransaction = {
   nativeTransfers: ParsedNativeTransfer[];
   tokenTransfers: ParsedTokenTransfer[];
   programOrContractIds: string[];
+  // Bitcoin only: how many different external addresses spent inputs in this
+  // transaction (the transfers above attribute the amount to the largest one).
+  distinctSenderCount?: number;
 };
 
 export function parseSolanaTransaction(

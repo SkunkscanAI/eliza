@@ -14,6 +14,10 @@ import { analyzeWalletEvidenceRecords } from "../analyzers/evidenceRecords";
 import { analyzeExecutiveVerdict } from "../analyzers/executiveVerdict";
 import { analyzeWalletExposure } from "../analyzers/exposure";
 import { analyzeWalletFunding } from "../analyzers/funding";
+import {
+  describeBitcoinFundingRecord,
+  fundingForScoring,
+} from "../analyzers/fundingScoring";
 import { analyzeWalletIntelligenceBrief } from "../analyzers/intelligenceBrief";
 import { analyzeInvestigationNarrative } from "../analyzers/investigationNarrative";
 import { analyzeInvestigationReplay } from "../analyzers/investigationReplay";
@@ -69,6 +73,17 @@ export async function runWalletPipeline(
     input.balance.nativeSymbol,
   );
 
+  // What every SCORING analyzer sees. Same object as `funding`, except that a
+  // known-but-unlabelled Bitcoin sender is presented as unknown funding, so it
+  // can neither raise nor lower a score (see analyzers/fundingScoring.ts).
+  // `funding` itself (the facts) is what is returned for display.
+  const scoringFunding = fundingForScoring(
+    input.chain,
+    matchAddresses,
+    funding,
+    input.balance.nativeSymbol,
+  );
+
   // Moved ahead of portfolio/risk/whale/defi/behavior (relationships only
   // ever depended on funding + raw input, never on any of those) so
   // patternAlerts below can run before risk.ts needs it - risk.ts and
@@ -76,7 +91,7 @@ export async function runWalletPipeline(
   // just shifted a few lines later. See patternAlerts' own placement
   // comment for why this reorder exists.
   const relationships = analyzeWalletRelationships(
-    funding,
+    scoringFunding,
     matchAddresses,
     input.normalizedRecentParsedTransactions,
     input.chain,
@@ -118,7 +133,7 @@ export async function runWalletPipeline(
     portfolio,
     age,
     activity,
-    funding,
+    scoringFunding,
     risk,
     input.balance.nativeSymbol,
   );
@@ -145,16 +160,18 @@ export async function runWalletPipeline(
   risk,
 );
 
+  // The real sender address is still checked against the flagged/sanctions
+  // registries, even when it is unlabelled.
   const exposure = analyzeWalletExposure(
     matchAddresses,
-    funding,
+    { ...scoringFunding, fundingWallet: funding.fundingWallet },
     input.chain,
     relationships.relationships,
   );
 
   const custodyProfile = analyzeWalletCustodyProfile(
     activity,
-    funding,
+    scoringFunding,
     relationships,
   );
 
@@ -168,7 +185,7 @@ export async function runWalletPipeline(
   const trust = analyzeWalletTrust(
     age,
     activity,
-    funding,
+    scoringFunding,
     exposure,
     risk,
   );
@@ -286,7 +303,7 @@ export async function runWalletPipeline(
       activity,
       age,
       dormancy,
-      funding,
+      scoringFunding,
       defi,
       exposure,
       relationships,
@@ -296,13 +313,13 @@ export async function runWalletPipeline(
       input.chain,
     );
 
-  const evidenceRecords =
+  const scoredEvidenceRecords =
     analyzeWalletEvidenceRecords(
       input.address,
       activity,
       age,
       dormancy,
-      funding,
+      scoringFunding,
       portfolio,
       defi,
       exposure,
@@ -316,6 +333,12 @@ export async function runWalletPipeline(
       trust,
       input.chain,
     );
+
+  const evidenceRecords = describeBitcoinFundingRecord(
+    input.chain,
+    funding,
+    scoredEvidenceRecords,
+  );
 
   const decision = analyzeWalletDecision(
     evidenceRecords,
