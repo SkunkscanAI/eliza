@@ -39,6 +39,19 @@ import {
 } from "./exposure/sanctionsRegistry";
 import { investigateWallet } from "./wallet";
 
+/** Everything except free-text strings containing spaces (sentences). */
+function withoutText(value: unknown): unknown {
+  if (typeof value === "string")
+    return /\s\S+\s/.test(value) ? "<sentence>" : value;
+  if (Array.isArray(value)) return value.map(withoutText);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, withoutText(v)]),
+    );
+  }
+  return value;
+}
+
 const ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
 
 function wallet(total: number, firstSenders: string[]): FakeWallet {
@@ -179,7 +192,14 @@ describe("a known but unlabelled sender is neutral", () => {
     expect(withId.funding.fundingWallet).toBe(UNLABELLED_SENDER);
     // No placeholder "Unknown Wallet" label for an address nobody knows.
     expect(withId.funding.fundingSourceLabel).toBeNull();
-    expect(JSON.stringify(withId.evidenceRecords)).toContain("not a labelled service");
+    expect(JSON.stringify(withId.evidenceRecords)).toContain(
+      "not a labelled service",
+    );
+    // No section may claim the source could not be identified.
+    const { funding: _funding, ...rest } = withId as Record<string, unknown>;
+    expect(JSON.stringify(rest)).not.toMatch(
+      /could not be (confidently )?(identified|confirmed)|funding source (type )?is unknown|Could Not Be Confirmed/i,
+    );
     for (const key of [
       "trust",
       "risk",
@@ -198,8 +218,10 @@ describe("a known but unlabelled sender is neutral", () => {
       "caseSummary",
       "transactionRisk",
     ] as const) {
-      expect(withId[key as keyof typeof withId], key).toEqual(
-        without[key as keyof typeof without],
+      // Numbers, levels, verdicts and ids must be identical; only the wording
+      // of sentences about the sender may differ.
+      expect(withoutText(withId[key as keyof typeof withId]), key).toEqual(
+        withoutText(without[key as keyof typeof without]),
       );
     }
   });

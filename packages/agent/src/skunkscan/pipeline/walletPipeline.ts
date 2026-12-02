@@ -17,6 +17,7 @@ import { analyzeWalletFunding } from "../analyzers/funding";
 import {
   describeBitcoinFundingRecord,
   fundingForScoring,
+  rewordForUnlabelledSender,
 } from "../analyzers/fundingScoring";
 import { analyzeWalletIntelligenceBrief } from "../analyzers/intelligenceBrief";
 import { analyzeInvestigationNarrative } from "../analyzers/investigationNarrative";
@@ -398,7 +399,7 @@ export async function runWalletPipeline(
       evidenceRecords,
     );
 
-  return {
+  return rewordForUnlabelledSender(input.chain, {
     activity,
     age,
     dormancy,
@@ -438,5 +439,5 @@ export async function runWalletPipeline(
     executiveVerdict,
     investigationReport,
     investigationNarrative,
-  };
+  });
 }

@@ -88,3 +88,70 @@ export function describeBitcoinFundingRecord(
         },
   );
 }
+
+const UNLABELLED_WORDING =
+  "A sender in this wallet's first transaction is known but is not a labelled service, so it is not counted for or against.";
+
+// The scoring analyzers were given "unknown funding", so their sentences say
+// the source could not be identified - untrue once the sender is shown. These
+// are the exact sentences they produce for that case.
+const UNIDENTIFIED_SENTENCES: ReadonlyArray<readonly [string, string]> = [
+  [
+    "The sender is not a labelled service, so the funding source type is unknown and is not counted for or against.",
+    UNLABELLED_WORDING,
+  ],
+  [
+    "The wallet's original funding source could not be confidently identified from the available blockchain evidence.",
+    UNLABELLED_WORDING,
+  ],
+  [
+    "The wallet's original funding source could not be confidently identified.",
+    UNLABELLED_WORDING,
+  ],
+  [
+    "The wallet's original funding route could not be confidently identified.",
+    UNLABELLED_WORDING,
+  ],
+  [
+    "The original funding source could not be confidently identified.",
+    UNLABELLED_WORDING,
+  ],
+  ["The original funding source could not be identified.", UNLABELLED_WORDING],
+  [
+    "The initial funding source could not be confidently identified.",
+    UNLABELLED_WORDING,
+  ],
+  ["Funding source could not be confidently identified.", UNLABELLED_WORDING],
+  ["Funding source type is unknown.", UNLABELLED_WORDING],
+  ["Funding source is unknown.", UNLABELLED_WORDING],
+  ["Funding Source Could Not Be Confirmed", "Funding Sender Not Labelled"],
+];
+
+function rewordValue(value: unknown): unknown {
+  if (typeof value === "string") {
+    return UNIDENTIFIED_SENTENCES.reduce(
+      (text, [from, to]) => text.split(from).join(to),
+      value,
+    );
+  }
+  if (Array.isArray(value)) return value.map(rewordValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, rewordValue(entry)]),
+    );
+  }
+  return value;
+}
+
+/**
+ * TEXT ONLY, applied after every score has been computed: for a known but
+ * unlabelled Bitcoin sender, replaces "could not be identified" sentences.
+ * Numbers, levels, verdicts and ids are untouched.
+ */
+export function rewordForUnlabelledSender<
+  T extends { funding: WalletFundingSummary },
+>(chain: SupportedChain, output: T): T {
+  if (!isUnlabelledBitcoinSender(chain, output.funding)) return output;
+  const { funding, ...rest } = output;
+  return { ...(rewordValue(rest) as Omit<T, "funding">), funding } as T;
+}

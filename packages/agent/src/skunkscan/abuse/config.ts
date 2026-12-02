@@ -65,7 +65,7 @@ export function getAbuseConfig(): AbuseConfig {
       "SKUNKSCAN_BLOCKCHAIR_DAILY_BUDGET",
       1500,
     ),
-    xpubMinUnits: readPositiveInt("SKUNKSCAN_XPUB_MIN_UNITS", 15),
+    xpubMinUnits: readPositiveInt("SKUNKSCAN_XPUB_MIN_UNITS", 45),
     alertPercents: readAlertPercents(),
     alertEmailTo:
       process.env.SKUNKSCAN_ALERT_EMAIL_TO?.trim() || "support@skunkscan.net",
