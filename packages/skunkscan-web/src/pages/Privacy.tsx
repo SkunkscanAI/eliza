@@ -1,11 +1,9 @@
-import { LegalDisclaimerBanner } from "../components/legal/LegalDisclaimerBanner";
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "1 December 2026";
+const LAST_UPDATED = "2 December 2026";
 
-// Fill these in before publishing - they appear in the text as written.
-const COMPANY_NAME = "[COMPANY NAME]";
-const COMPANY_ADDRESS = "[REGISTERED ADDRESS]";
+// An individual trading under the product name - not a registered company.
+const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
 const SUPPORT_EMAIL = "support@skunkscan.net";
 
 export function Privacy() {
@@ -14,14 +12,14 @@ export function Privacy() {
       <h1 className="text-3xl font-bold text-ink-50 sm:text-4xl">Privacy Policy</h1>
       <p className="mt-2 text-sm text-ink-400">Last updated: {LAST_UPDATED}</p>
 
-      <div className="mt-6">
-        <LegalDisclaimerBanner />
-      </div>
+      <p className="mt-6 text-sm text-ink-200">
+        SkunkScan is in beta and free to use. These terms will be updated when paid plans launch.
+      </p>
 
       <div className="mt-8">
-        <LegalSection title="1. Who we are" needsReview>
+        <LegalSection title="1. Who we are">
           <p>
-            SkunkScan is run by {COMPANY_NAME}, {COMPANY_ADDRESS} ("we", "us"). We decide how
+            SkunkScan is run by {OPERATOR} ("we", "us"). We decide how
             your personal data is used, which makes us the "controller" of it. You can reach us
             at{" "}
             <a
@@ -44,8 +42,10 @@ export function Privacy() {
             include your IP address) live in the server's memory for up to 24 hours and disappear
             when the server restarts. The result of a recent check may also be kept in the server's
             memory for up to 10 minutes so the same wallet isn't looked up twice; that cache is
-            keyed only on the wallet address and is not linked to you. Your IP address may also
-            appear in our host's technical logs (see section 9).
+            keyed only on the wallet address and is not linked to you. Your IP address may also appear in our host's technical logs (see section 9). The address of a full report is part of that page's web address, so those logs may show which wallet's report was opened from your IP address.
+          </p>
+          <p>
+            <strong>What a report shows.</strong> Reports are built from public blockchain data, which includes addresses of other wallets that sent funds to or received funds from the one you checked, for example a sender in its first transaction.
           </p>
 
           <p>
@@ -72,7 +72,7 @@ export function Privacy() {
             one-line summary and the time, so you can find it again under "Recent searches". We
             keep your latest 100; checking the same wallet again updates its entry. Bitcoin
             extended public keys (xpub/ypub/zpub) are checked as normal but never saved. The free
-            Trust Check on the home page does not save anything to your account or search history, even when you are logged in.
+            Trust Check on the home page does not save anything to your account or search history, even when you are logged in. If you are logged in, it still reads your login cookie so the check counts against your account's daily allowance.
           </p>
           <p>
             <strong>
@@ -92,8 +92,7 @@ export function Privacy() {
 
           <p>
             <strong>Messages to us.</strong> If you write to {SUPPORT_EMAIL}, the message is
-            forwarded to our team inbox (a Gmail account) and we keep it as long as we need to
-            answer you and keep a record.
+            forwarded to our Gmail inbox, and we keep it as long as needed to answer you and keep a reasonable record.
           </p>
         </LegalSection>
 
@@ -126,8 +125,7 @@ export function Privacy() {
           <ul className="list-disc space-y-1 pl-5">
             <li>
               <strong>Railway</strong> - hosts the website, the API and the database. The database
-              and the API run in Railway's EU West region (Amsterdam). Railway may also keep
-              technical request logs (such as IP address, time and page).
+              and the API run in Railway's EU West region (Amsterdam). Railway may record technical request data such as IP address and time for a limited period under its own policies.
             </li>
             <li>
               <strong>Cloudflare</strong> - holds our domain name (DNS) and forwards email sent to{" "}
@@ -139,8 +137,7 @@ export function Privacy() {
             </li>
             <li>
               <strong>Blockchair</strong> - supplies Bitcoin blockchain data and the Bitcoin
-              price. It receives the wallet address or extended key you check and our server's
-              network address - never your email address or any account detail.
+              price. It receives the wallet address or extended key you check, the IDs of public transactions we look up for it, and our server's network address - never your email address or any account detail.
             </li>
             <li>
               <strong>Google (Gmail)</strong> - receives the messages you send to {SUPPORT_EMAIL},
@@ -154,7 +151,7 @@ export function Privacy() {
           </p>
         </LegalSection>
 
-        <LegalSection title="5. How long we keep it" needsReview>
+        <LegalSection title="5. How long we keep it">
           <ul className="list-disc space-y-1 pl-5">
             <li>
               <strong>Account data</strong> (email, password hash): until you delete your
@@ -173,17 +170,14 @@ export function Privacy() {
               reset link for 1 hour; all of them are deleted with your account.
             </li>
             <li>
-              <strong>Abuse-limit counters</strong> (including your IP address): in memory for up
-              to 24 hours for the daily wallet-check limits (up to 15 minutes for the login and
-              sign-up limits).
+              <strong>Abuse-limit counters</strong> (your IP address, or your account ID when you are logged in): in memory only, for up to 24 hours for the wallet-check limits and up to 15 minutes for the login, sign-up, password-reset and account-deletion limits.
             </li>
             <li>
               <strong>Recent check results:</strong> cached in memory for up to 10 minutes, keyed
               only on the wallet address and not linked to you.
             </li>
             <li>
-              <strong>Messages to {SUPPORT_EMAIL}:</strong> as long as needed to respond and keep
-              a record [LEGAL REVIEW: period to be decided].
+              <strong>Messages to {SUPPORT_EMAIL}:</strong> as long as needed to answer and keep a reasonable record.
             </li>
           </ul>
           <p>
@@ -194,7 +188,7 @@ export function Privacy() {
           <p>When you delete your account we remove it from our live database straight away.</p>
         </LegalSection>
 
-        <LegalSection title="6. Deleting your account and your rights" needsReview>
+        <LegalSection title="6. Deleting your account and your rights">
           <p>
             <strong>Delete it yourself.</strong> Log in, open <em>Account</em>, choose{" "}
             <em>Delete account</em> and confirm with your password. This permanently deletes your
@@ -206,22 +200,18 @@ export function Privacy() {
           </p>
           <p>
             <strong>Everything else.</strong> You can ask us for a copy of your data, to correct
-            it (for example to change your email address, which you can't do yourself yet), to
-            restrict or object to how we use it, or to move it elsewhere. Email {SUPPORT_EMAIL} -
-            we will answer within the time the law requires [LEGAL REVIEW]. You can also complain
-            to your data protection authority [LEGAL REVIEW: name the authority].
+            it (for example to change your email address, which you can't do yourself yet), to delete it, to restrict or object to how we use it, or to move it elsewhere. Email {SUPPORT_EMAIL} -
+            we will answer within one month. You can also complain to the Office of the Commissioner for Personal Data Protection in Cyprus, or the data protection authority in your own country.
           </p>
         </LegalSection>
 
-        <LegalSection title="7. Where your data is processed" needsReview>
+        <LegalSection title="7. Where your data is processed">
           <p>
-            Our database and API run in the EU (Amsterdam). Some of the companies in section 4
-            may process data outside the EU/EEA. Where they do, we rely on [LEGAL REVIEW:
-            transfer mechanism, for example standard contractual clauses].
+            Our database and API run in the EU (Amsterdam). Some of the companies in section 4 are based outside the EU/EEA and rely on the safeguards described in their own privacy policies.
           </p>
         </LegalSection>
 
-        <LegalSection title="8. Why we may use your data (legal bases)" needsReview>
+        <LegalSection title="8. Why we may use your data (legal bases)">
           <ul className="list-disc space-y-1 pl-5">
             <li>
               Running your account and sending its emails: to provide the service you asked for.
@@ -235,18 +225,15 @@ export function Privacy() {
               duties.
             </li>
           </ul>
-          <p className="text-ink-400">[LEGAL REVIEW: confirm the legal basis for each purpose.]</p>
         </LegalSection>
 
-        <LegalSection title="9. Server and hosting logs" needsReview>
-          <p className="text-ink-400">
+        <LegalSection title="9. Server and hosting logs">
+          <p>
             Our own server logs the recipient address and subject line of the account emails it
             sends, and any errors. Railway, our host, may record technical request data such as IP
-            address and timestamp as part of normal operation. How long those logs are kept is set
-            by Railway's plan and hasn't been confirmed yet [LEGAL REVIEW: confirm and state the
-            period]. Deleting your account does not remove these logs, nor the email delivery
-            logs at our email provider or messages you sent to {SUPPORT_EMAIL}; they follow their
-            own retention.
+            address and time for a limited period under its own policies. Deleting your account
+            does not remove these logs, nor the email delivery logs at our email provider or
+            messages you sent to {SUPPORT_EMAIL}; they follow their own retention.
           </p>
         </LegalSection>
 
@@ -260,8 +247,7 @@ export function Privacy() {
 
         <LegalSection title="11. Children's privacy">
           <p>
-            SkunkScan is not directed at children, and doesn't knowingly collect data from
-            children.
+            You must be at least 18 to create an account. SkunkScan is not directed at children and does not knowingly collect data from them.
           </p>
         </LegalSection>
 
@@ -275,7 +261,7 @@ export function Privacy() {
 
         <LegalSection title="13. Contact">
           <p>
-            {COMPANY_NAME}, {COMPANY_ADDRESS}. Questions about this policy:{" "}
+            {OPERATOR}. Questions about this policy:{" "}
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
               className="text-signal-green hover:text-signal-green-dark"
