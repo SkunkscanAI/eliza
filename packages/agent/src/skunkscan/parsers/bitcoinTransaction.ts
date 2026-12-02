@@ -49,6 +49,14 @@ export function parseBitcoinTransaction(
     // Ordinals/BRC-20 are a separate, out-of-scope ecosystem.
     tokenTransfers: [],
     programOrContractIds: [],
+    distinctSenderCount: new Set(
+      transaction.inputs
+        .map((input) => input.recipient)
+        .filter(
+          (recipient): recipient is string =>
+            typeof recipient === "string" && recipient !== "" && !ownedAddresses.has(recipient),
+        ),
+    ).size,
   };
 }
 

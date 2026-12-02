@@ -1196,6 +1196,9 @@ export type WalletFundingSummary = {
   fundingTransferType: "native" | "token" | "unknown";
   fundingSourceType: "unknown" | "wallet" | "exchange" | "bridge" | "program";
   fundingSourceLabel?: WalletLabel | null;
+  // Bitcoin: distinct senders in the wallet's first transaction; fundingWallet
+  // is the one that supplied the most.
+  fundingSenderCount?: number | null;
   evidenceConfidence: "low" | "medium" | "high";
   confidenceAnalysis?: WalletConfidenceAnalysis;
   confidence: "low" | "medium" | "high";

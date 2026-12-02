@@ -253,7 +253,7 @@ function clampTransactionLimit(limit: number | undefined): number {
 
 async function fetchBitcoinAddressDashboard(
   address: string,
-  options: { limit?: number } = {},
+  options: { limit?: number; offset?: number } = {},
 ): Promise<BlockchairAddressDashboard> {
   if (!address || address.trim().length === 0) {
     throw new Error("Bitcoin address is required");
@@ -266,6 +266,7 @@ async function fetchBitcoinAddressDashboard(
     Record<string, BlockchairAddressDashboard>
   >(`/dashboards/address/${trimmedAddress}`, {
     limit: String(limit),
+    ...(options.offset ? { offset: String(options.offset) } : {}),
     transaction_details: "true",
   });
 
@@ -330,7 +331,7 @@ export type BlockchairXpubDashboard = {
 
 async function fetchBitcoinXpubDashboard(
   xpub: string,
-  options: { limit?: number } = {},
+  options: { limit?: number; offset?: number } = {},
 ): Promise<BlockchairXpubDashboard> {
   if (!xpub || xpub.trim().length === 0) {
     throw new Error("Bitcoin extended public key is required");
@@ -348,6 +349,7 @@ async function fetchBitcoinXpubDashboard(
     // scan is independent of this parameter - see the transaction-
     // pagination design investigation).
     limit: `${limit},0`,
+    ...(options.offset ? { offset: `${options.offset},0` } : {}),
     transaction_details: "true",
   });
 
@@ -502,6 +504,33 @@ export async function prefetchBitcoinDashboard(
     // The real lookups below will surface the same failure with their own
     // error handling.
   }
+}
+
+// How many of the very oldest rows to ask for. More than one so that
+// transactions arriving between the count being read and this call (which
+// shift every offset) can't push the first one out of the window.
+const OLDEST_WINDOW = 20;
+
+/**
+ * The oldest transaction rows of an address/xpub that has more transactions
+ * than one list holds, using Blockchair's `offset` (newest-first ordering, so
+ * the oldest rows are the last ones). Deliberately bypasses the dashboard memo:
+ * a memoized newest-first list must never answer an offset request.
+ * Live-verified 2026-12-02 on the Genesis address (offset 67,600) and on an
+ * xpub. Billed and budget-checked like every other call.
+ */
+export async function getBitcoinOldestTransactionRows(
+  input: string,
+  transactionCount: number,
+): Promise<BlockchairTransactionSummary[]> {
+  const trimmed = input.trim();
+  const offset = Math.max(0, Math.trunc(transactionCount) - OLDEST_WINDOW);
+  const options = { limit: OLDEST_WINDOW, offset };
+  const dashboard = isBitcoinXpub(trimmed)
+    ? await fetchBitcoinXpubDashboard(trimmed, options)
+    : await fetchBitcoinAddressDashboard(trimmed, options);
+
+  return dashboard.transactions;
 }
 
 /** Test helper. */

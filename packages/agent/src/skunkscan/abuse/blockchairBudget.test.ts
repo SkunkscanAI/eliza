@@ -256,28 +256,28 @@ describe("alerts at 25 / 50 / 75 / 100 percent", () => {
 });
 
 describe("xpub minimum", () => {
-  it("tops an xpub investigation up to 15 units", async () => {
+  it("tops an xpub investigation up to 45 units", async () => {
     configureBudgetDb(db);
     const outcome = await withInvestigationTally({ isXpub: true }, async () => {
       await recordBlockchairUnits(4);
       return "ok";
     });
-    expect(outcome.units).toBe(15);
-    expect((await usageRow())?.units).toBe(15);
+    expect(outcome.units).toBe(45);
+    expect((await usageRow())?.units).toBe(45);
   });
 
   it("does not top up when it already used more, or for an ordinary address", async () => {
     configureBudgetDb(db);
     const big = await withInvestigationTally({ isXpub: true }, async () => {
-      await recordBlockchairUnits(20);
+      await recordBlockchairUnits(50);
     });
-    expect(big.units).toBe(20);
+    expect(big.units).toBe(50);
 
     const single = await withInvestigationTally({ isXpub: false }, async () => {
       await recordBlockchairUnits(4);
     });
     expect(single.units).toBe(4);
-    expect((await usageRow())?.units).toBe(24);
+    expect((await usageRow())?.units).toBe(54);
   });
 });
 
