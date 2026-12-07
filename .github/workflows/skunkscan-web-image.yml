@@ -1,0 +1,56 @@
+# Builds the SkunkScan website image exactly as Railway does, and fails if
+# packages/skunkscan-web/package.json and bun.lock disagree. Needs no secrets.
+name: SkunkScan website image
+
+on:
+  pull_request:
+    paths:
+      - "packages/skunkscan-web/**"
+      - ".github/workflows/skunkscan-web-image.yml"
+  push:
+    branches: [develop]
+    paths:
+      - "packages/skunkscan-web/**"
+      - ".github/workflows/skunkscan-web-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      # The Dockerfile installs with --frozen-lockfile, so this build is the
+      # "package.json and lockfile agree" check; the context is the package
+      # directory only, matching Railway's Root Directory setting.
+      - name: Build the image (frozen lockfile)
+        run: docker build --build-arg VITE_SKUNKSCAN_API_BASE_URL=https://api.skunkscan.net -t skunkscan-web:ci packages/skunkscan-web
+
+      - name: Start it and check the pages answer
+        run: |
+          docker run -d --name web -p 4466:4466 skunkscan-web:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:4466/health && break
+            sleep 1
+          done
+          curl -fsS http://localhost:4466/health
+          # Download first, then search: piping into `grep -q` makes curl fail
+          # when grep stops reading early.
+          curl -fsS -o page.html http://localhost:4466/
+          grep -q '<div id="root">' page.html
+          curl -fsS -o privacy.html http://localhost:4466/privacy
+          grep -q '<div id="root">' privacy.html
+          asset=$(grep -oE '/assets/[A-Za-z0-9_-]+\.js' page.html | head -1)
+          curl -fsS -o app.js "http://localhost:4466$asset"
+          grep -q 'api.skunkscan.net' app.js
+
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs web || true
