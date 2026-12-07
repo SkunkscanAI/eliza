@@ -17,8 +17,8 @@ COPY . .
 # packages/os is not shipped (.dockerignore), but the lockfile needs its
 # manifest, and packages/os/setup has a postinstall that would run a download
 # script that isn't here. Give it an empty one.
-RUN mkdir -p packages/os/setup/vendor     && printf '// not shipped in the backend image
-' > packages/os/setup/vendor/download.mjs
+RUN mkdir -p packages/os/setup/vendor \
+    && echo '// not shipped in the backend image' > packages/os/setup/vendor/download.mjs
 RUN bun install --frozen-lockfile
 RUN bun run generate:action-search-keywords
 RUN bun run --cwd packages/core build
