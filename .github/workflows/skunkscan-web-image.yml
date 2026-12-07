@@ -51,6 +51,40 @@ jobs:
           curl -fsS -o app.js "http://localhost:4466$asset"
           grep -q 'api.skunkscan.net' app.js
 
+      # Every kind of response must carry the same security headers.
+      - name: Check the security headers
+        run: |
+          cat > expected.txt <<'HEADERS'
+          content-security-policy: frame-ancestors 'none'
+          content-security-policy-report-only: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.skunkscan.net; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+          x-frame-options: DENY
+          strict-transport-security: max-age=300
+          x-content-type-options: nosniff
+          referrer-policy: strict-origin-when-cross-origin
+          HEADERS
+
+          # $1 = description, the rest = curl arguments.
+          check() {
+            what="$1"; shift
+            curl -sS -o /dev/null -D headers.txt "$@"
+            tr -d '\r' < headers.txt > got.txt
+            while IFS= read -r want; do
+              # Whole line, fixed text; header names are case-insensitive.
+              grep -qixF -- "$want" got.txt || { echo "::error::$what is missing: $want"; cat got.txt; exit 1; }
+            done < expected.txt
+            echo "ok: $what ($(head -1 got.txt))"
+          }
+
+          base=http://localhost:4466
+          asset=$(grep -oE '/assets/[A-Za-z0-9_-]+\.js' page.html | head -1)
+          check "home page" "$base/"
+          check "deep link" "$base/report/bitcoin/x"
+          check "asset" "$base$asset"
+          check "health" "$base/health"
+          check "missing file" "$base/nope.png"
+          check "unreadable path" "$base/%E0%A4%A"
+          check "old-hostname redirect" -H "Host: old.up.railway.app" "$base/"
+
       - name: Container logs on failure
         if: failure()
         run: docker logs web || true

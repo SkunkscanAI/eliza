@@ -38,5 +38,10 @@ WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/serve.ts ./serve.ts
 
+# serve.ts reads the same setting the build used, to name the API in its
+# Content-Security-Policy.
+ARG VITE_SKUNKSCAN_API_BASE_URL
+ENV VITE_SKUNKSCAN_API_BASE_URL=$VITE_SKUNKSCAN_API_BASE_URL
+
 EXPOSE 4466
 CMD ["bun", "run", "serve.ts"]
