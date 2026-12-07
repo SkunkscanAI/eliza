@@ -6,11 +6,20 @@
 # context is just this directory. Railway's "Root Directory" for this
 # service must be set to packages/skunkscan-web (railway.json's
 # dockerfilePath is relative to that).
-FROM oven/bun:1 AS build
+#
+# Dependencies are pinned: an exact Bun image (tag plus digest) and this
+# package's own bun.lock, installed with --frozen-lockfile, so a deploy can
+# never pick up a newer package on its own. After editing package.json,
+# regenerate the lockfile OUTSIDE the repo (inside it, bun uses the root
+# workspace instead):
+#   mkdir /tmp/web-lock && cp package.json bun.lock /tmp/web-lock/
+#   (cd /tmp/web-lock && bun install --lockfile-only) && cp /tmp/web-lock/bun.lock .
+# CI (.github/workflows/skunkscan-web-image.yml) fails if the two disagree.
+FROM oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4 AS build
 
 WORKDIR /app
-COPY package.json ./
-RUN bun install
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY . .
 
 # Vite bakes import.meta.env values into the bundle at BUILD time, not
@@ -24,7 +33,7 @@ ENV VITE_SKUNKSCAN_API_BASE_URL=$VITE_SKUNKSCAN_API_BASE_URL
 
 RUN bun run build
 
-FROM oven/bun:1
+FROM oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/serve.ts ./serve.ts
