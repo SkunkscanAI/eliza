@@ -1,0 +1,127 @@
+# Builds the SkunkScan backend image the way Railway does (packages/agent/
+# Dockerfile, repo root as context), which fails if any package.json and
+# bun.lock disagree, then starts it against a throwaway Postgres and checks
+# health, readiness and that protected routes require the token.
+# Needs no secrets: every credential below is a throwaway local to this job.
+name: SkunkScan backend image
+
+on:
+  pull_request:
+    paths:
+      - "packages/agent/**"
+      - "**/package.json"
+      - "bun.lock"
+      - ".dockerignore"
+      - ".github/workflows/skunkscan-backend-image.yml"
+      - ".github/scripts/skunkscan-route-sweep.py"
+  push:
+    branches: [develop]
+    paths:
+      - "packages/agent/**"
+      - "**/package.json"
+      - "bun.lock"
+      - ".dockerignore"
+      - ".github/workflows/skunkscan-backend-image.yml"
+      - ".github/scripts/skunkscan-route-sweep.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+        env:
+          POSTGRES_PASSWORD: ci-throwaway
+          POSTGRES_DB: eliza
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Build the image (frozen lockfile)
+        run: |
+          set -o pipefail
+          start=$(date +%s)
+          DOCKER_BUILDKIT=1 docker build --progress=plain -f packages/agent/Dockerfile -t agent:ci . 2>&1 | tee build.log
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: Report image size and install time
+        run: |
+          step=$(grep -E '^#[0-9]+ \[.*RUN bun install --frozen-lockfile' build.log | head -1 | cut -d' ' -f1)
+          install=$(grep -E "^${step} DONE " build.log | head -1 | awk '{print $3}')
+          bytes=$(docker image inspect agent:ci --format '{{.Size}}')
+          size=$(awk -v b="$bytes" 'BEGIN { printf "%.2f", b / 1e9 }')
+          echo "::notice title=Backend image::size ${size} GB | bun install ${install} | whole build ${BUILD_SECONDS}s"
+
+      # Runs the SkunkScan tests inside the image, so they use exactly the
+      # pinned packages that would ship. No provider keys: network is faked.
+      - name: SkunkScan tests inside the image
+        run: |
+          set -o pipefail
+          docker run --rm -w /app/packages/agent agent:ci bun run test -- src/skunkscan 2>&1 | tee build.log
+
+      - name: Start it against Postgres
+        run: |
+          docker run -d --name agent --network host \
+            -e POSTGRES_URL=postgres://postgres:ci-throwaway@127.0.0.1:5432/eliza \
+            -e ELIZA_REQUIRE_PERSISTENT_DATABASE=1 \
+            -e ELIZA_API_TOKEN=ci-throwaway-token-not-a-secret \
+            -e ELIZA_API_PORT=3000 \
+            -e ELIZA_ALLOWED_HOSTS=api.skunkscan.net \
+            -e HOST=0.0.0.0 -e SERVER_HOST=0.0.0.0 \
+            agent:ci
+
+      - name: Health and readiness
+        run: |
+          for i in $(seq 1 120); do
+            curl -fsS -m 5 -o ready.json http://127.0.0.1:3000/api/skunkscan/ready && break
+            docker ps -q --filter name=agent --filter status=running | grep -q . || { echo "container exited"; exit 1; }
+            sleep 3
+          done
+          curl -fsS -m 10 -o ready.json http://127.0.0.1:3000/api/skunkscan/ready
+          curl -fsS -m 10 -o health.json http://127.0.0.1:3000/api/health
+          cat ready.json; echo; cat health.json; echo
+          grep -q '"databaseProvider":"postgres"' ready.json
+          grep -q '"database":"ok"' health.json
+          echo "::notice title=Backend health::$(cat health.json)"
+
+      - name: Unauthenticated route sweep
+        run: |
+          set -o pipefail
+          python3 .github/scripts/skunkscan-route-sweep.py http://127.0.0.1:3000 2>&1 | tee build.log
+
+      - name: Container logs
+        if: always()
+        run: docker logs agent 2>&1 | tail -150 || true
+
+      # Job logs need a signed-in reader; annotations don't. On failure, put the
+      # end of the build and server output where the run page shows it.
+      - name: Explain a failure
+        if: failure()
+        run: |
+          annotate() {
+            [ -s "$2" ] || return 0
+            body=$(tail -n 40 "$2" | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=$1::${body}"
+          }
+          grep -E 'ERROR|error:|failed' build.log | head -40 > build-errors.log || true
+          annotate "Build errors" build-errors.log
+          annotate "Build log end" build.log
+          docker logs agent > agent.log 2>&1 || true
+          annotate "Server log end" agent.log
