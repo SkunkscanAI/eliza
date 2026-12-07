@@ -1,5 +1,8 @@
-# Use the official Bun image
-FROM oven/bun:latest AS builder
+# Dependencies are pinned: an exact Bun image (tag plus digest) and the root
+# bun.lock, installed with --frozen-lockfile, so a deploy never picks up a newer
+# package on its own. After changing any package.json, regenerate bun.lock with
+# the SAME Bun version (`bun install --lockfile-only`) and commit it.
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS builder
 
 RUN apt-get update && apt-get install -y \
     python3 \
@@ -11,13 +14,18 @@ WORKDIR /app
 
 COPY . .
 
-RUN bun install
+# packages/os is not shipped (.dockerignore), but the lockfile needs its
+# manifest, and packages/os/setup has a postinstall that would run a download
+# script that isn't here. Give it an empty one.
+RUN mkdir -p packages/os/setup/vendor     && printf '// not shipped in the backend image
+' > packages/os/setup/vendor/download.mjs
+RUN bun install --frozen-lockfile
 RUN bun run generate:action-search-keywords
 RUN bun run --cwd packages/core build
 RUN bun run --cwd plugins/plugin-sql build
 
 # Final runtime stage
-FROM oven/bun:latest AS runner
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS runner
 WORKDIR /app
 
 COPY --from=builder /app /app

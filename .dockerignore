@@ -45,3 +45,24 @@ packages/docs
 **/android
 **/ios
 **/coverage
+
+# bun.lock records every workspace, and `bun install --frozen-lockfile` fails if
+# one is missing. So the package.json (only) of each excluded workspace stays in.
+!packages/app/package.json
+!packages/cloud-infra/package.json
+!packages/docs/package.json
+!packages/homepage/package.json
+!packages/os-homepage/package.json
+!packages/robot/package.json
+!packages/soc2-verify/package.json
+!packages/sweagent/package.json
+!packages/examples/*/package.json
+!packages/examples/*/*/package.json
+!packages/examples/*/*/*/package.json
+!packages/native/package.json
+!packages/native/*/package.json
+!packages/os/package.json
+!packages/os/*/package.json
+!packages/os/android/*/package.json
+# The re-includes above must never bring back installed dependencies.
+**/node_modules
