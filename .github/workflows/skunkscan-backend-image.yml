@@ -15,8 +15,7 @@ on:
       - ".github/workflows/skunkscan-backend-image.yml"
       - ".github/scripts/skunkscan-route-sweep.py"
   push:
-    # TEMPORARY: the second branch lets this run before a pull request exists.
-    branches: [develop, chore/skunkscan-backend-lockfile]
+    branches: [develop]
     paths:
       - "packages/agent/**"
       - "**/package.json"
