@@ -33,67 +33,136 @@ if (!existsSync(join(DIST_DIR, "index.html"))) {
 const CANONICAL_ORIGIN = "https://skunkscan.net";
 const RAILWAY_HOST_SUFFIX = ".up.railway.app";
 
+// --- Security headers -------------------------------------------------------
+// The browser may only call the API the site was built to call: the same
+// VITE_SKUNKSCAN_API_BASE_URL the build used (the Dockerfile passes it to this
+// stage too). Only its origin matters to the policy.
+const DEFAULT_API_ORIGIN = "https://api.skunkscan.net";
+
+function resolveApiOrigin(): string {
+  const configured = process.env.VITE_SKUNKSCAN_API_BASE_URL?.trim();
+  if (!configured) return DEFAULT_API_ORIGIN;
+  try {
+    const url = new URL(configured);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.origin;
+  } catch {
+    // Not a URL - reported below.
+  }
+  console.error(
+    `[skunkscan-web] VITE_SKUNKSCAN_API_BASE_URL is not a http(s) URL - the content policy allows ${DEFAULT_API_ORIGIN}`,
+  );
+  return DEFAULT_API_ORIGIN;
+}
+
+const CONTENT_POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self'",
+  "font-src 'self'",
+  `connect-src 'self' ${resolveApiOrigin()}`,
+  "manifest-src 'self'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const SECURITY_HEADERS: Record<string, string> = {
+  // Step 1 of the rollout: the full policy only REPORTS (in the browser
+  // console). Report-only never blocks anything, including framing, so that one
+  // directive is also enforced on its own, from the start.
+  "Content-Security-Policy-Report-Only": CONTENT_POLICY,
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
+  // Deliberately short while this is new (browsers remember it), and without
+  // includeSubDomains or preload.
+  "Strict-Transport-Security": "max-age=300",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
+function withSecurityHeaders(response: Response): Response {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    response.headers.set(name, value);
+  }
+  return response;
+}
+
+function handleRequest(req: Request): Response {
+  const url = new URL(req.url);
+  let pathname: string;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    return new Response("Bad request", { status: 400 });
+  }
+
+  // Railway's healthcheck must keep getting a 200 on whatever host it uses,
+  // so /health is exempt from the redirect.
+  if (pathname === "/health") {
+    return new Response("ok", { status: 200 });
+  }
+
+  if (url.hostname.toLowerCase().endsWith(RAILWAY_HOST_SUFFIX)) {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: `${CANONICAL_ORIGIN}${url.pathname}${url.search}` },
+    });
+  }
+
+  const candidatePath = resolve(join(DIST_DIR, pathname));
+  if (
+    candidatePath !== DIST_DIR &&
+    !candidatePath.startsWith(DIST_DIR + "/") &&
+    !candidatePath.startsWith(DIST_DIR + "\\")
+  ) {
+    return new Response("Forbidden", { status: 403 });
+  }
+
+  try {
+    const stat = statSync(candidatePath);
+    if (stat.isFile()) {
+      const ext = extname(candidatePath).toLowerCase();
+      const cacheControl = pathname.startsWith("/assets/")
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=0, must-revalidate";
+      return new Response(Bun.file(candidatePath), {
+        headers: {
+          "Content-Type": MIME[ext] ?? "application/octet-stream",
+          "Cache-Control": cacheControl,
+        },
+      });
+    }
+  } catch {
+    // Not a file on disk - fall through to the SPA index fallback below.
+  }
+
+  // Single-page app - any non-asset request (no extension, or .html)
+  // falls back to index.html so React Router's client-side routes
+  // (/pricing, /check, ...) work on a direct navigation/refresh.
+  const ext = extname(pathname).toLowerCase();
+  if (ext && ext !== ".html") {
+    return new Response("Not found", { status: 404 });
+  }
+
+  return new Response(Bun.file(join(DIST_DIR, "index.html")), {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=0, must-revalidate",
+    },
+  });
+}
+
 Bun.serve({
   port: PORT,
   hostname: "0.0.0.0",
+  // Every response goes through here, so none leaves without the headers.
   fetch(req) {
-    const url = new URL(req.url);
-    const pathname = decodeURIComponent(url.pathname);
-
-    // Railway's healthcheck must keep getting a 200 on whatever host it uses,
-    // so /health is exempt from the redirect.
-    if (pathname === "/health") {
-      return new Response("ok", { status: 200 });
-    }
-
-    if (url.hostname.toLowerCase().endsWith(RAILWAY_HOST_SUFFIX)) {
-      return new Response(null, {
-        status: 301,
-        headers: { Location: `${CANONICAL_ORIGIN}${url.pathname}${url.search}` },
-      });
-    }
-
-    const candidatePath = resolve(join(DIST_DIR, pathname));
-    if (
-      candidatePath !== DIST_DIR &&
-      !candidatePath.startsWith(DIST_DIR + "/") &&
-      !candidatePath.startsWith(DIST_DIR + "\\")
-    ) {
-      return new Response("Forbidden", { status: 403 });
-    }
-
-    try {
-      const stat = statSync(candidatePath);
-      if (stat.isFile()) {
-        const ext = extname(candidatePath).toLowerCase();
-        const cacheControl = pathname.startsWith("/assets/")
-          ? "public, max-age=31536000, immutable"
-          : "public, max-age=0, must-revalidate";
-        return new Response(Bun.file(candidatePath), {
-          headers: {
-            "Content-Type": MIME[ext] ?? "application/octet-stream",
-            "Cache-Control": cacheControl,
-          },
-        });
-      }
-    } catch {
-      // Not a file on disk - fall through to the SPA index fallback below.
-    }
-
-    // Single-page app - any non-asset request (no extension, or .html)
-    // falls back to index.html so React Router's client-side routes
-    // (/pricing, /check, ...) work on a direct navigation/refresh.
-    const ext = extname(pathname).toLowerCase();
-    if (ext && ext !== ".html") {
-      return new Response("Not found", { status: 404 });
-    }
-
-    return new Response(Bun.file(join(DIST_DIR, "index.html")), {
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=0, must-revalidate",
-      },
-    });
+    return withSecurityHeaders(handleRequest(req));
+  },
+  error(error) {
+    console.error(`[skunkscan-web] request failed: ${error.message}`);
+    return withSecurityHeaders(new Response("Internal error", { status: 500 }));
   },
 });
 
