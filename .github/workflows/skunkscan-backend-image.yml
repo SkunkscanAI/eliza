@@ -1,7 +1,9 @@
 # Builds the SkunkScan backend image the way Railway does (packages/agent/
 # Dockerfile, repo root as context), which fails if any package.json and
 # bun.lock disagree, then starts it against a throwaway Postgres and checks
-# health, readiness and that protected routes require the token.
+# health, readiness, that protected routes require the token, and that exactly
+# the expected plugins load: once as production is set up (with an AI provider
+# key, here a dummy aimed at a dead address) and once without one.
 # Needs no secrets: every credential below is a throwaway local to this job.
 name: SkunkScan backend image
 
@@ -14,8 +16,11 @@ on:
       - ".dockerignore"
       - ".github/workflows/skunkscan-backend-image.yml"
       - ".github/scripts/skunkscan-route-sweep.py"
+      - ".github/scripts/skunkscan-runtime-check.py"
+      - "eliza.json"
   push:
-    branches: [develop]
+    # TEMPORARY: the second branch lets this run before a pull request exists.
+    branches: [develop, chore/skunkscan-lean-plugins]
     paths:
       - "packages/agent/**"
       - "**/package.json"
@@ -23,6 +28,8 @@ on:
       - ".dockerignore"
       - ".github/workflows/skunkscan-backend-image.yml"
       - ".github/scripts/skunkscan-route-sweep.py"
+      - ".github/scripts/skunkscan-runtime-check.py"
+      - "eliza.json"
   workflow_dispatch:
 
 permissions:
@@ -76,9 +83,13 @@ jobs:
           set -o pipefail
           docker run --rm -w /app/packages/agent agent:ci bun run test -- src/skunkscan 2>&1 | tee build.log
 
-      - name: Start it against Postgres
+      # No -e for ELIZA_PLUGIN_SET or ELIZA_CONFIG_PATH: the image's own
+      # settings are what is being tested.
+      - name: Start it against Postgres (with an AI provider key, as production)
         run: |
           docker run -d --name agent --network host \
+            -e OPENAI_API_KEY=dummy-not-a-real-key \
+            -e OPENAI_BASE_URL=http://127.0.0.1:9/v1 \
             -e POSTGRES_URL=postgres://postgres:ci-throwaway@127.0.0.1:5432/eliza \
             -e ELIZA_REQUIRE_PERSISTENT_DATABASE=1 \
             -e ELIZA_API_TOKEN=ci-throwaway-token-not-a-secret \
@@ -105,6 +116,31 @@ jobs:
         run: |
           set -o pipefail
           python3 .github/scripts/skunkscan-route-sweep.py http://127.0.0.1:3000 2>&1 | tee build.log
+
+      - name: Plugins, risky actions, plugin routes, account flow
+        run: |
+          set -o pipefail
+          python3 .github/scripts/skunkscan-runtime-check.py http://127.0.0.1:3000 ci-throwaway-token-not-a-secret \
+            sql,roles,basic-capabilities,documents,relationships,trajectories,memory,eliza,eliza-conversation-proximity,openai 2>&1 | tee build.log
+
+      - name: Same checks without any AI provider key
+        run: |
+          set -o pipefail
+          docker rm -f agent
+          docker run -d --name agent --network host \
+            -e POSTGRES_URL=postgres://postgres:ci-throwaway@127.0.0.1:5432/eliza \
+            -e ELIZA_REQUIRE_PERSISTENT_DATABASE=1 \
+            -e ELIZA_API_TOKEN=ci-throwaway-token-not-a-secret \
+            -e ELIZA_API_PORT=3000 \
+            -e ELIZA_ALLOWED_HOSTS=api.skunkscan.net \
+            -e HOST=0.0.0.0 -e SERVER_HOST=0.0.0.0 \
+            agent:ci
+          for i in $(seq 1 120); do
+            curl -fsS -m 5 -o ready.json http://127.0.0.1:3000/api/skunkscan/ready && break
+            sleep 3
+          done
+          python3 .github/scripts/skunkscan-runtime-check.py http://127.0.0.1:3000 ci-throwaway-token-not-a-secret \
+            sql,roles,basic-capabilities,documents,relationships,trajectories,memory,eliza,eliza-conversation-proximity 2>&1 | tee build.log
 
       - name: Container logs
         if: always()

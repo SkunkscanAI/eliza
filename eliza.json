@@ -1,4 +1,23 @@
 {
+  "features": { "shellEnabled": false },
+  "plugins": {
+    "entries": {
+      "agent-orchestrator": { "enabled": false },
+      "agent-skills": { "enabled": false },
+      "app-control": { "enabled": false },
+      "browser": { "enabled": false },
+      "coding-tools": { "enabled": false },
+      "commands": { "enabled": false },
+      "companion": { "enabled": false },
+      "device-filesystem": { "enabled": false },
+      "gitpathologist": { "enabled": false },
+      "inbox": { "enabled": false },
+      "local-inference": { "enabled": false },
+      "shell": { "enabled": false },
+      "task-coordinator": { "enabled": false },
+      "workflow": { "enabled": false }
+    }
+  },
   "ui": {
     "assistant": {
       "name": "SkunkScanAI"
