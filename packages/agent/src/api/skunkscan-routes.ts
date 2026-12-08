@@ -124,6 +124,21 @@ export async function handleSkunkScanRoute(
     return true;
   }
 
+  // Which plugins are loaded, for the operator: names only. NOT exempt from
+  // server.ts's token gate. It replaces /api/runtime, which SkunkScan-only mode
+  // switches off.
+  if (pathname === "/api/skunkscan/plugins") {
+    if (method !== "GET") {
+      helpers.error(res, "Method not allowed", 405);
+      return true;
+    }
+
+    const plugins = (helpers.runtime?.plugins ?? []).map((plugin) => plugin.name);
+    res.setHeader("Cache-Control", "no-store");
+    helpers.json(res, { count: plugins.length, plugins });
+    return true;
+  }
+
   if (pathname.startsWith("/api/skunkscan/auth/")) {
     return handleSkunkScanAuthRoute(req, res, pathname, method, db, helpers);
   }

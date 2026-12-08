@@ -14,6 +14,7 @@ Checks a RUNNING SkunkScan backend (a throwaway one, never production):
 """
 import http.client
 import json
+import os
 import re
 import sys
 import time
@@ -119,6 +120,29 @@ for route in routes:
 if checked == 0:
     failures.append("no plugin routes found - the route extraction looks broken")
 print(f"plugin routes checked: {checked}")
+
+# Handed to skunkscan-only-check.py, which must see all of these refused.
+if os.environ.get("SKUNKSCAN_PLUGIN_ROUTES_OUT"):
+    paths = [prop(route, "path") for route in routes]
+    with open(os.environ["SKUNKSCAN_PLUGIN_ROUTES_OUT"], "w") as out:
+        json.dump(sorted({p for p in paths if isinstance(p, str)}), out)
+
+# This server runs with SkunkScan-only mode OFF, so the token must open the full
+# API and the WebSocket again: this is what the rollback relies on.
+for path in ("/api/runtime?depth=1", "/api/config", "/api/plugins", "/api/skunkscan/plugins"):
+    status = call("GET", path, AUTH)[0]
+    if status != 200:
+        failures.append(f"mode off: GET {path} with the token -> {status}")
+upgrade = {**AUTH, "Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13",
+           "Sec-WebSocket-Key": "c2t1bmtzY2FuLWNpLWtleQ=="}
+parts = urlsplit(BASE)
+socket_check = http.client.HTTPConnection(parts.hostname, parts.port, timeout=30)
+socket_check.request("GET", "/ws", headers=upgrade)
+status = socket_check.getresponse().status
+socket_check.close()
+print(f"mode off: WebSocket upgrade with the token -> {status}")
+if status != 101:
+    failures.append(f"mode off: WebSocket upgrade -> {status}, expected 101")
 
 email, password = f"ci-{int(time.time())}@example.test", "CiThrowaway9!Check"
 credentials = json.dumps({"email": email, "password": password})

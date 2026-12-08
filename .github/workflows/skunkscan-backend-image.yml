@@ -1,9 +1,12 @@
 # Builds the SkunkScan backend image the way Railway does (packages/agent/
 # Dockerfile, repo root as context), which fails if any package.json and
 # bun.lock disagree, then starts it against a throwaway Postgres and checks
-# health, readiness, that protected routes require the token, and that exactly
-# the expected plugins load: once as production is set up (with an AI provider
-# key, here a dummy aimed at a dead address) and once without one.
+# it in both settings of SkunkScan-only mode:
+#   off (the rollback): protected routes require the token, the full API and
+#     WebSocket work with it, exactly the expected plugins load;
+#   on (what ships): every other path answers 404 even with the token, and the
+#     website and email flows work - with and without an AI provider key (a
+#     dummy aimed at a dead address). Blockchair and the mail provider are faked.
 # Needs no secrets: every credential below is a throwaway local to this job.
 name: SkunkScan backend image
 
@@ -17,6 +20,8 @@ on:
       - ".github/workflows/skunkscan-backend-image.yml"
       - ".github/scripts/skunkscan-route-sweep.py"
       - ".github/scripts/skunkscan-runtime-check.py"
+      - ".github/scripts/skunkscan-only-check.py"
+      - ".github/scripts/skunkscan-ci-fake-blockchair.ts"
       - "eliza.json"
   push:
     branches: [develop]
@@ -28,6 +33,8 @@ on:
       - ".github/workflows/skunkscan-backend-image.yml"
       - ".github/scripts/skunkscan-route-sweep.py"
       - ".github/scripts/skunkscan-runtime-check.py"
+      - ".github/scripts/skunkscan-only-check.py"
+      - ".github/scripts/skunkscan-ci-fake-blockchair.ts"
       - "eliza.json"
   workflow_dispatch:
 
@@ -80,13 +87,15 @@ jobs:
       - name: SkunkScan tests inside the image
         run: |
           set -o pipefail
-          docker run --rm -w /app/packages/agent agent:ci bun run test -- src/skunkscan 2>&1 | tee build.log
+          docker run --rm -w /app/packages/agent agent:ci bun run test -- src/skunkscan src/api/skunkscan-only-mode.test.ts 2>&1 | tee build.log
 
       # No -e for ELIZA_PLUGIN_SET or ELIZA_CONFIG_PATH: the image's own
-      # settings are what is being tested.
-      - name: Start it against Postgres (with an AI provider key, as production)
+      # settings are what is being tested. SKUNKSCAN_ONLY_API=0 is the exact
+      # value that rolls SkunkScan-only mode back.
+      - name: Mode off - start against Postgres
         run: |
           docker run -d --name agent --network host \
+            -e SKUNKSCAN_ONLY_API=0 \
             -e OPENAI_API_KEY=dummy-not-a-real-key \
             -e OPENAI_BASE_URL=http://127.0.0.1:9/v1 \
             -e POSTGRES_URL=postgres://postgres:ci-throwaway@127.0.0.1:5432/eliza \
@@ -97,7 +106,7 @@ jobs:
             -e HOST=0.0.0.0 -e SERVER_HOST=0.0.0.0 \
             agent:ci
 
-      - name: Health and readiness
+      - name: Mode off - health and readiness
         run: |
           for i in $(seq 1 120); do
             curl -fsS -m 5 -o ready.json http://127.0.0.1:3000/api/skunkscan/ready && break
@@ -111,35 +120,64 @@ jobs:
           grep -q '"database":"ok"' health.json
           echo "::notice title=Backend health::$(cat health.json)"
 
-      - name: Unauthenticated route sweep
+      - name: Mode off - unauthenticated route sweep
         run: |
           set -o pipefail
           python3 .github/scripts/skunkscan-route-sweep.py http://127.0.0.1:3000 2>&1 | tee build.log
 
-      - name: Plugins, risky actions, plugin routes, account flow
+      - name: Mode off - plugins, risky actions, plugin routes, full API, account flow
         run: |
           set -o pipefail
+          SKUNKSCAN_PLUGIN_ROUTES_OUT=plugin-routes.json \
           python3 .github/scripts/skunkscan-runtime-check.py http://127.0.0.1:3000 ci-throwaway-token-not-a-secret \
             sql,roles,basic-capabilities,documents,relationships,trajectories,memory,eliza,eliza-conversation-proximity,openai 2>&1 | tee build.log
 
-      - name: Same checks without any AI provider key
+      # No -e SKUNKSCAN_ONLY_API: the image must turn the mode on by itself.
+      - name: Mode on - only SkunkScan answers (with an AI provider key, as production)
+        run: |
+          set -o pipefail
+          cat > server.env <<'EOF'
+          POSTGRES_URL=postgres://postgres:ci-throwaway@127.0.0.1:5432/eliza
+          ELIZA_REQUIRE_PERSISTENT_DATABASE=1
+          ELIZA_API_TOKEN=ci-throwaway-token-not-a-secret
+          ELIZA_API_PORT=3000
+          ELIZA_ALLOWED_HOSTS=api.skunkscan.net
+          ELIZA_ALLOWED_ORIGINS=https://skunkscan.net
+          HOST=0.0.0.0
+          SERVER_HOST=0.0.0.0
+          BUN_OPTIONS=--preload=/ci/skunkscan-ci-fake-blockchair.ts
+          BLOCKCHAIR_API_KEY=dummy-not-a-real-key
+          SKUNKSCAN_WEB_BASE_URL=https://skunkscan.net
+          SKUNKSCAN_RESEND_API_KEY=dummy-not-a-real-key
+          SKUNKSCAN_RESEND_API_URL=http://127.0.0.1:8025/emails
+          EOF
+          docker rm -f agent
+          docker run -d --name agent --network host -v "$PWD/.github/scripts:/ci:ro" --env-file server.env \
+            -e OPENAI_API_KEY=dummy-not-a-real-key \
+            -e OPENAI_BASE_URL=http://127.0.0.1:9/v1 \
+            agent:ci
+          for i in $(seq 1 120); do
+            curl -fsS -m 5 -o ready.json http://127.0.0.1:3000/api/skunkscan/ready && break
+            docker ps -q --filter name=agent --filter status=running | grep -q . || { echo "container exited"; exit 1; }
+            sleep 3
+          done
+          docker logs agent 2>&1 | grep -F "SkunkScan-only mode is ON"
+          python3 .github/scripts/skunkscan-only-check.py http://127.0.0.1:3000 ci-throwaway-token-not-a-secret \
+            sql,roles,basic-capabilities,documents,relationships,trajectories,memory,eliza,eliza-conversation-proximity,openai \
+            plugin-routes.json 2>&1 | tee build.log
+
+      - name: Mode on - the same without any AI provider key
         run: |
           set -o pipefail
           docker rm -f agent
-          docker run -d --name agent --network host \
-            -e POSTGRES_URL=postgres://postgres:ci-throwaway@127.0.0.1:5432/eliza \
-            -e ELIZA_REQUIRE_PERSISTENT_DATABASE=1 \
-            -e ELIZA_API_TOKEN=ci-throwaway-token-not-a-secret \
-            -e ELIZA_API_PORT=3000 \
-            -e ELIZA_ALLOWED_HOSTS=api.skunkscan.net \
-            -e HOST=0.0.0.0 -e SERVER_HOST=0.0.0.0 \
-            agent:ci
+          docker run -d --name agent --network host -v "$PWD/.github/scripts:/ci:ro" --env-file server.env agent:ci
           for i in $(seq 1 120); do
             curl -fsS -m 5 -o ready.json http://127.0.0.1:3000/api/skunkscan/ready && break
             sleep 3
           done
-          python3 .github/scripts/skunkscan-runtime-check.py http://127.0.0.1:3000 ci-throwaway-token-not-a-secret \
-            sql,roles,basic-capabilities,documents,relationships,trajectories,memory,eliza,eliza-conversation-proximity 2>&1 | tee build.log
+          python3 .github/scripts/skunkscan-only-check.py http://127.0.0.1:3000 ci-throwaway-token-not-a-secret \
+            sql,roles,basic-capabilities,documents,relationships,trajectories,memory,eliza,eliza-conversation-proximity \
+            plugin-routes.json 2>&1 | tee build.log
 
       - name: Container logs
         if: always()
