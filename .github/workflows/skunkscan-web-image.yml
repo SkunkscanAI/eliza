@@ -8,7 +8,7 @@ on:
       - "packages/skunkscan-web/**"
       - ".github/workflows/skunkscan-web-image.yml"
   push:
-    branches: [develop, feat/skunkscan-web-csp-enforce] # TEMPORARY second branch
+    branches: [develop]
     paths:
       - "packages/skunkscan-web/**"
       - ".github/workflows/skunkscan-web-image.yml"
