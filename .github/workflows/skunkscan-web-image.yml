@@ -8,7 +8,7 @@ on:
       - "packages/skunkscan-web/**"
       - ".github/workflows/skunkscan-web-image.yml"
   push:
-    branches: [develop]
+    branches: [develop, feat/skunkscan-web-csp-enforce] # TEMPORARY second branch
     paths:
       - "packages/skunkscan-web/**"
       - ".github/workflows/skunkscan-web-image.yml"
@@ -51,14 +51,14 @@ jobs:
           curl -fsS -o app.js "http://localhost:4466$asset"
           grep -q 'api.skunkscan.net' app.js
 
-      # Every kind of response must carry the same security headers.
+      # Every kind of response must carry the same security headers: one enforced
+      # content policy naming exactly this API origin, and no report-only one.
       - name: Check the security headers
         run: |
           cat > expected.txt <<'HEADERS'
-          content-security-policy: frame-ancestors 'none'
-          content-security-policy-report-only: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.skunkscan.net; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+          content-security-policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.skunkscan.net; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
           x-frame-options: DENY
-          strict-transport-security: max-age=300
+          strict-transport-security: max-age=86400
           x-content-type-options: nosniff
           referrer-policy: strict-origin-when-cross-origin
           HEADERS
@@ -72,6 +72,13 @@ jobs:
               # Whole line, fixed text; header names are case-insensitive.
               grep -qixF -- "$want" got.txt || { echo "::error::$what is missing: $want"; cat got.txt; exit 1; }
             done < expected.txt
+            if grep -qi '^content-security-policy-report-only:' got.txt; then
+              echo "::error::$what still sends a report-only policy"; cat got.txt; exit 1
+            fi
+            # A second policy header would also be applied by the browser.
+            if [ "$(grep -ci '^content-security-policy:' got.txt)" != 1 ]; then
+              echo "::error::$what does not send exactly one content policy"; cat got.txt; exit 1
+            fi
             echo "ok: $what ($(head -1 got.txt))"
           }
 

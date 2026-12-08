@@ -68,15 +68,13 @@ const CONTENT_POLICY = [
 ].join("; ");
 
 const SECURITY_HEADERS: Record<string, string> = {
-  // Step 1 of the rollout: the full policy only REPORTS (in the browser
-  // console). Report-only never blocks anything, including framing, so that one
-  // directive is also enforced on its own, from the start.
-  "Content-Security-Policy-Report-Only": CONTENT_POLICY,
-  "Content-Security-Policy": "frame-ancestors 'none'",
+  // Enforced: the browser blocks anything the policy does not allow. A page
+  // that needs a new source (an outside script, font, image or API, or a
+  // library that writes its own <style> tag) must add it above.
+  "Content-Security-Policy": CONTENT_POLICY,
   "X-Frame-Options": "DENY",
-  // Deliberately short while this is new (browsers remember it), and without
-  // includeSubDomains or preload.
-  "Strict-Transport-Security": "max-age=300",
+  // One day (browsers remember it), and without includeSubDomains or preload.
+  "Strict-Transport-Security": "max-age=86400",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
