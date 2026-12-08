@@ -30,6 +30,12 @@ WORKDIR /app
 
 COPY --from=builder /app /app
 
+# Load only what SkunkScan needs: the lean plugin set, plus /app/eliza.json,
+# which disables the remaining optional plugins (shell, coding, browser,
+# workflow, ...). A Railway variable with the same name overrides these.
+ENV ELIZA_PLUGIN_SET=lean-chat
+ENV ELIZA_CONFIG_PATH=/app/eliza.json
+
 EXPOSE 3000
 
 CMD ["sh","-c","echo Starting Eliza && bun run start"]
