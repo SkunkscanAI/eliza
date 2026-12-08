@@ -24,8 +24,7 @@ on:
       - ".github/scripts/skunkscan-ci-fake-blockchair.ts"
       - "eliza.json"
   push:
-    # TEMPORARY: the second branch lets this run before a pull request exists.
-    branches: [develop, feat/skunkscan-only-api]
+    branches: [develop]
     paths:
       - "packages/agent/**"
       - "**/package.json"
