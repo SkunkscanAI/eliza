@@ -36,6 +36,10 @@ COPY --from=builder /app /app
 ENV ELIZA_PLUGIN_SET=lean-chat
 ENV ELIZA_CONFIG_PATH=/app/eliza.json
 
+# Serve only SkunkScan: every other path answers 404, even with the API token
+# (src/api/skunkscan-only-mode.ts). Rollback: set SKUNKSCAN_ONLY_API=0.
+ENV SKUNKSCAN_ONLY_API=1
+
 EXPOSE 3000
 
 CMD ["sh","-c","echo Starting Eliza && bun run start"]

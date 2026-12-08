@@ -60,6 +60,10 @@ import { parseClampedInteger } from "@elizaos/shared/utils/number-parsing";
 import { type WebSocket, WebSocketServer } from "ws";
 import { installPlugin as installPluginDirect } from "../services/plugin-installer.ts";
 import { handleSkunkScanRoute } from "./skunkscan-routes.ts";
+import {
+  isSkunkScanOnlyMode,
+  isSkunkScanOnlyPathAllowed,
+} from "./skunkscan-only-mode.ts";
 // `@elizaos/plugin-browser` and `@elizaos/plugin-x402` were previously
 // imported via module-scope top-level await, which forced both plugins to
 // load (and pulled their transitive native deps) whenever anything imported
@@ -1847,6 +1851,11 @@ async function handleRequest(
   ctx?: RequestContext,
 ): Promise<void> {
   const method = req.method ?? "GET";
+  // First, before authentication and before any optional plugin is imported.
+  if (isSkunkScanOnlyMode() && !isSkunkScanOnlyPathAllowed(req.url)) {
+    error(res, "Not found", 404);
+    return;
+  }
   let url: URL;
   try {
     url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
@@ -4695,6 +4704,10 @@ export async function startApiServer(opts?: {
       } catch {}
     });
     try {
+      if (isSkunkScanOnlyMode()) {
+        rejectWebSocketUpgrade(socket, 404, "Not found");
+        return;
+      }
       const wsUrl = new URL(
         request.url ?? "/",
         `http://${request.headers.host ?? "localhost"}`,
@@ -5410,6 +5423,12 @@ export async function startApiServer(opts?: {
       logger.info(
         `[eliza-api] Listening on http://${displayHost}:${actualPort}`,
       );
+      if (isSkunkScanOnlyMode()) {
+        // console.log for the same reason as above: production hides info logs.
+        console.log(
+          "[eliza-api] SkunkScan-only mode is ON: other paths answer 404",
+        );
+      }
       if (!opts?.skipDeferredStartupWork) {
         void startDeferredStartupWork();
       }
