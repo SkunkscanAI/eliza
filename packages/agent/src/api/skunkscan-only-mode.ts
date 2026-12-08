@@ -47,8 +47,9 @@ export function isSkunkScanOnlyMode(
 
 /**
  * Compares the path exactly as the client sent it (minus the query), not a
- * normalised one: "/api/x/../health" and other spellings are refused, so no
- * handler further down can read a request differently from this check.
+ * normalised one: spellings with dot segments or encoded characters are
+ * refused, so no handler further down can read a request differently from this
+ * check.
  */
 export function isSkunkScanOnlyPathAllowed(
   rawUrl: string | undefined,
