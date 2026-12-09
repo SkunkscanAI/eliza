@@ -43,5 +43,10 @@ COPY --from=build /app/serve.ts ./serve.ts
 ARG VITE_SKUNKSCAN_API_BASE_URL
 ENV VITE_SKUNKSCAN_API_BASE_URL=$VITE_SKUNKSCAN_API_BASE_URL
 
+# Run as the image's built-in unprivileged user (bun, uid 1000), not root. The
+# server only reads /app (root-owned, read-only to it) and writes nothing.
+# CI checks the uid of the running server (.github/workflows/skunkscan-web-image.yml).
+USER bun
+
 EXPOSE 4466
 CMD ["bun", "run", "serve.ts"]
