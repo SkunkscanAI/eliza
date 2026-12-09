@@ -82,12 +82,31 @@ jobs:
           size=$(awk -v b="$bytes" 'BEGIN { printf "%.2f", b / 1e9 }')
           echo "::notice title=Backend image::size ${size} GB | bun install ${install} | whole build ${BUILD_SECONDS}s"
 
+      # The server must not run as root. The image itself: configured user, the
+      # user of a fresh process, and that the app folder is read-only to it while
+      # its state folder is writable.
+      - name: The image runs as the bun user (uid 1000)
+        run: |
+          configured=$(docker image inspect agent:ci --format '{{.Config.User}}')
+          uid=$(docker run --rm --entrypoint id agent:ci -u)
+          echo "image user: ${configured:-<none, root>} | uid of a new process: $uid"
+          [ "$configured" = "bun" ] || { echo "::error::the image does not set USER bun"; exit 1; }
+          [ "$uid" = 1000 ] || { echo "::error::the image user id is $uid, not 1000"; exit 1; }
+          docker run --rm --entrypoint sh agent:ci -c '
+            if touch /app/should-not-work 2>/dev/null; then echo "::error::/app is writable by the server user"; exit 1; fi
+            if touch /app/eliza.json 2>/dev/null; then echo "::error::/app/eliza.json is writable by the server user"; exit 1; fi
+            touch /home/bun/.local/state/eliza/.write-test && rm /home/bun/.local/state/eliza/.write-test || { echo "::error::the state folder is not writable"; exit 1; }
+            echo "ok: /app is read-only to the server user, the state folder is writable"'
+
+      # Test tool only, not the server: vitest writes a temporary file under
+      # node_modules, which the unprivileged user (rightly) cannot, so this one
+      # step runs as root. The server steps below all run as bun.
       # Runs the SkunkScan tests inside the image, so they use exactly the
       # pinned packages that would ship. No provider keys: network is faked.
       - name: SkunkScan tests inside the image
         run: |
           set -o pipefail
-          docker run --rm -w /app/packages/agent agent:ci bun run test -- src/skunkscan src/api/skunkscan-only-mode.test.ts 2>&1 | tee build.log
+          docker run --rm --user root -w /app/packages/agent agent:ci bun run test -- src/skunkscan src/api/skunkscan-only-mode.test.ts 2>&1 | tee build.log
 
       # No -e for ELIZA_PLUGIN_SET or ELIZA_CONFIG_PATH: the image's own
       # settings are what is being tested. SKUNKSCAN_ONLY_API=0 is the exact
@@ -120,6 +139,16 @@ jobs:
           grep -q '"database":"ok"' health.json
           echo "::notice title=Backend health::$(cat health.json)"
 
+      # The running server, not just the image: a shell in the container and the
+      # server process itself (PID 1) must both be uid 1000.
+      - name: Mode off - the server process runs as uid 1000
+        run: |
+          shell_uid=$(docker exec agent id -u)
+          server_uid=$(docker exec agent awk '/^Uid:/ {print $2}' /proc/1/status)
+          echo "shell uid: $shell_uid | server (PID 1) uid: $server_uid"
+          [ "$shell_uid" = 1000 ] || { echo "::error::container user id is $shell_uid, not 1000"; exit 1; }
+          [ "$server_uid" = 1000 ] || { echo "::error::the server runs as uid $server_uid, not 1000"; exit 1; }
+
       - name: Mode off - unauthenticated route sweep
         run: |
           set -o pipefail
@@ -151,6 +180,7 @@ jobs:
           SKUNKSCAN_RESEND_API_KEY=dummy-not-a-real-key
           SKUNKSCAN_RESEND_API_URL=http://127.0.0.1:8025/emails
           EOF
+          docker logs agent > agent-mode-off.log 2>&1
           docker rm -f agent
           docker run -d --name agent --network host -v "$PWD/.github/scripts:/ci:ro" --env-file server.env \
             -e OPENAI_API_KEY=dummy-not-a-real-key \
@@ -169,6 +199,7 @@ jobs:
       - name: Mode on - the same without any AI provider key
         run: |
           set -o pipefail
+          docker logs agent > agent-mode-on-with-key.log 2>&1
           docker rm -f agent
           docker run -d --name agent --network host -v "$PWD/.github/scripts:/ci:ro" --env-file server.env agent:ci
           for i in $(seq 1 120); do
@@ -178,6 +209,54 @@ jobs:
           python3 .github/scripts/skunkscan-only-check.py http://127.0.0.1:3000 ci-throwaway-token-not-a-secret \
             sql,roles,basic-capabilities,documents,relationships,trajectories,memory,eliza,eliza-conversation-proximity \
             plugin-routes.json 2>&1 | tee build.log
+
+      # No permission problem may hide in a log: all three server runs are scanned.
+      - name: No permission errors in any server log
+        run: |
+          docker logs agent > agent-mode-on-no-key.log 2>&1
+          found=0
+          for f in agent-mode-off.log agent-mode-on-with-key.log agent-mode-on-no-key.log; do
+            if grep -niE 'EACCES|EPERM|permission denied|read-only file system' "$f"; then
+              echo "::error::permission error in $f"; found=1
+            fi
+          done
+          [ "$found" = 0 ] || exit 1
+          echo "ok: no EACCES, EPERM, permission denied or read-only file system in 3 server logs"
+
+      - name: The writable state folders and who owns them
+        run: |
+          docker exec agent sh -c '
+            echo "user: $(id)"; echo "HOME=$HOME"
+            echo "--- state folder (numeric owner:group, 1000 = bun)"
+            ls -ldn /home/bun/.local /home/bun/.local/state /home/bun/.local/state/eliza
+            ls -An /home/bun/.local/state/eliza
+            echo "--- anything under /app owned by the server user (expect none)"
+            find /app -xdev -user bun 2>/dev/null | head -5
+            echo "--- temp"; ls -ldn /tmp'
+          owned=$(docker exec agent find /app -xdev -user bun 2>/dev/null | head -1)
+          [ -z "$owned" ] || { echo "::error::the server user owns files under /app: $owned"; exit 1; }
+          docker exec agent test -f /home/bun/.local/state/eliza/secret-salt || { echo "::error::the server did not write its state folder"; exit 1; }
+
+      # Informational: what happens if a volume owned by root is mounted over the
+      # state folder (Railway volumes are root-owned). Nothing mounts one today.
+      # Never fails the job; the result is printed as a notice.
+      - name: Simulation - root-owned volume over the state folder
+        run: |
+          docker stop agent
+          sudo mkdir -p /tmp/root-owned-state && sudo chown root:root /tmp/root-owned-state && sudo chmod 755 /tmp/root-owned-state
+          docker run -d --name agent-rootvol --network host -v "$PWD/.github/scripts:/ci:ro" \
+            -v /tmp/root-owned-state:/home/bun/.local/state/eliza --env-file server.env agent:ci
+          result="the server did not become ready within 3 minutes"
+          for i in $(seq 1 60); do
+            if curl -fsS -m 5 -o /dev/null http://127.0.0.1:3000/api/skunkscan/ready; then result="the server STARTED and answered /api/skunkscan/ready"; break; fi
+            docker ps -q --filter name=agent-rootvol --filter status=running | grep -q . || { result="the server EXITED"; break; }
+            sleep 3
+          done
+          echo "--- permission lines in its log"
+          docker logs agent-rootvol 2>&1 | grep -iE 'EACCES|EPERM|permission denied|read-only file system' | head -8 || true
+          echo "--- files it managed to create in the volume: $(sudo ls -A /tmp/root-owned-state | wc -l)"
+          echo "::notice title=Root-owned volume simulation::${result}"
+          docker rm -f agent-rootvol || true
 
       - name: Container logs
         if: always()
