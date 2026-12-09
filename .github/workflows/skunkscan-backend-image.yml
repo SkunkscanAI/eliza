@@ -24,7 +24,7 @@ on:
       - ".github/scripts/skunkscan-ci-fake-blockchair.ts"
       - "eliza.json"
   push:
-    branches: [develop, chore/agent-non-root]
+    branches: [develop]
     paths:
       - "packages/agent/**"
       - "**/package.json"
