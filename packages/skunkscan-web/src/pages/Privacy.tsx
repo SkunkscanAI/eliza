@@ -1,6 +1,6 @@
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "2 December 2026";
+const LAST_UPDATED = "9 December 2026";
 
 // An individual trading under the product name - not a registered company.
 const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
@@ -128,8 +128,11 @@ export function Privacy() {
               and the API run in Railway's EU West region (Amsterdam). Railway may record technical request data such as IP address and time for a limited period under its own policies.
             </li>
             <li>
-              <strong>Cloudflare</strong> - holds our domain name (DNS) and forwards email sent to{" "}
-              {SUPPORT_EMAIL}. Website and API traffic does not pass through Cloudflare.
+              <strong>Cloudflare</strong> - holds our domain name (DNS), forwards email sent to{" "}
+              {SUPPORT_EMAIL}, and redirects www.skunkscan.net to skunkscan.net. If you open
+              www.skunkscan.net, that request goes through Cloudflare, which may record technical
+              request data such as IP address and time under its own policies. skunkscan.net and
+              api.skunkscan.net are served directly by Railway, not through Cloudflare.
             </li>
             <li>
               <strong>Resend</strong> - sends our account emails. It receives your email address
