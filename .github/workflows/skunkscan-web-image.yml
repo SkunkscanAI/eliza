@@ -51,6 +51,19 @@ jobs:
           curl -fsS -o app.js "http://localhost:4466$asset"
           grep -q 'api.skunkscan.net' app.js
 
+      # The server must not run as root. Check the image's configured user, the
+      # user a shell in the container gets, and the user of the server process
+      # itself (PID 1), so none of the three can quietly drift back to root.
+      - name: Check the server runs as the bun user (uid 1000)
+        run: |
+          configured=$(docker image inspect skunkscan-web:ci --format '{{.Config.User}}')
+          shell_uid=$(docker exec web id -u)
+          server_uid=$(docker exec web awk '/^Uid:/ {print $2}' /proc/1/status)
+          echo "image user: ${configured:-<none, root>} | shell uid: $shell_uid | server (PID 1) uid: $server_uid"
+          [ "$configured" = "bun" ] || { echo "::error::the image does not set USER bun"; exit 1; }
+          [ "$shell_uid" = 1000 ] || { echo "::error::container user id is $shell_uid, not 1000"; exit 1; }
+          [ "$server_uid" = 1000 ] || { echo "::error::the server runs as uid $server_uid, not 1000"; exit 1; }
+
       # Every kind of response must carry the same security headers: one enforced
       # content policy naming exactly this API origin, and no report-only one.
       - name: Check the security headers
