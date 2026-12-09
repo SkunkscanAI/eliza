@@ -98,12 +98,15 @@ jobs:
             touch /home/bun/.local/state/eliza/.write-test && rm /home/bun/.local/state/eliza/.write-test || { echo "::error::the state folder is not writable"; exit 1; }
             echo "ok: /app is read-only to the server user, the state folder is writable"'
 
+      # Test tool only, not the server: vitest writes a temporary file under
+      # node_modules, which the unprivileged user (rightly) cannot, so this one
+      # step runs as root. The server steps below all run as bun.
       # Runs the SkunkScan tests inside the image, so they use exactly the
       # pinned packages that would ship. No provider keys: network is faked.
       - name: SkunkScan tests inside the image
         run: |
           set -o pipefail
-          docker run --rm -w /app/packages/agent agent:ci bun run test -- src/skunkscan src/api/skunkscan-only-mode.test.ts 2>&1 | tee build.log
+          docker run --rm --user root -w /app/packages/agent agent:ci bun run test -- src/skunkscan src/api/skunkscan-only-mode.test.ts 2>&1 | tee build.log
 
       # No -e for ELIZA_PLUGIN_SET or ELIZA_CONFIG_PATH: the image's own
       # settings are what is being tested. SKUNKSCAN_ONLY_API=0 is the exact
