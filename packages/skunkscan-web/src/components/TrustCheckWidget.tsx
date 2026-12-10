@@ -234,7 +234,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
                     Pattern Alert: {PATTERN_ALERT_LABEL[alert.patternId]}
                   </p>
                   <p className="mt-1 text-sm text-ink-200">
-                    This wallet matched a known scam behavior pattern (
+                    This Bitcoin address matched a known scam behavior pattern (
                     {PATTERN_ALERT_LABEL[alert.patternId]}) on{" "}
                     {formatPatternAlertDate(alert.detectedAt)}. {alert.evidenceSummary}
                   </p>

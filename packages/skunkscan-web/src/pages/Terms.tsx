@@ -28,13 +28,13 @@ export function Terms() {
 
         <LegalSection title="2. What SkunkScan is">
           <p>
-            SkunkScan is a wallet risk-check tool. You paste a public Bitcoin wallet address, and
+            SkunkScan is a Bitcoin address risk-check tool. You paste a public Bitcoin address, and
             SkunkScan analyzes real on-chain data to return a risk summary - a free Trust Check
             (green/yellow/red plus reasons), and a more detailed full investigation report.
           </p>
           <p>
             You don't need an account, a connected wallet or any personal information to use the
-            free Trust Check or the full report. An account is optional: it adds a saved history of the wallets whose full report you opened while logged in (see our Privacy Policy for exactly what
+            free Trust Check or the full report. An account is optional: it adds a saved history of the Bitcoin addresses whose full report you opened while logged in (see our Privacy Policy for exactly what
             is stored).
           </p>
         </LegalSection>

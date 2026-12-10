@@ -25,16 +25,16 @@ const CHAIN_COVERAGE = [
     notes: [
       "Full balance and transaction history, including HD wallets (xpub/ypub/zpub) via address-derivation scanning.",
       "Known-infrastructure detection is deliberately narrower here: it covers a small number of independently-verified exchange reserve wallets only (currently Binance and Bitfinex). It structurally cannot cover exchanges' per-user deposit addresses, since those are unique per customer and never published - an unrecognized exchange deposit will show as an unknown counterparty, not as known infrastructure.",
-      "Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a meaningful signal here and is excluded from scoring rather than counted against a wallet.",
+      "Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a meaningful signal here and is excluded from scoring rather than counted against a Bitcoin address.",
       "For HD wallets, address coverage is whatever the gap-limit scan found - addresses outside that scan window aren't included.",
     ],
   },
 ];
 
 const HONEST_LIMITS = [
-  "Sample size: relationship analysis is based on a wallet's most recent transactions, not its entire history - a deliberate cost/coverage tradeoff, not a silent gap. A real counterparty further back than that window won't be reflected yet. The funding source is read from the wallet's first transaction only.",
+  "Sample size: relationship analysis is based on a Bitcoin address's most recent transactions, not its entire history - a deliberate cost/coverage tradeoff, not a silent gap. A real counterparty further back than that window won't be reflected yet. The funding source is read from the address's first transaction only.",
   "Compliance screening: we check known scam wallets, rug pulls, and suspicious wallets against our own internal registry, plus sanctions screening against the US Treasury's OFAC list (self-hosted, refreshed roughly every 12 hours). EU, UK, and UN sanctions lists aren't connected yet - EU and UK do designate some crypto addresses, but not in a free, reliably structured form we could self-host the way OFAC's is; UN doesn't appear to publish crypto addresses at all. Adverse-media screening from an external provider remains planned for a future release. We say this exactly, not in a way that implies broader coverage than we actually have.",
-  "Incomplete data is never silently treated as \"clean\": if a token-holdings fetch is truncated or times out, we say so explicitly rather than scoring a wallet as if it genuinely holds nothing else.",
+  "Incomplete data is never silently treated as \"clean\": if a token-holdings fetch is truncated or times out, we say so explicitly rather than scoring a Bitcoin address as if it genuinely holds nothing else.",
 ];
 
 export function HowItWorks() {
@@ -106,7 +106,7 @@ export function HowItWorks() {
 
       <section className="mx-auto max-w-2xl px-4 py-12 text-center sm:px-6 sm:py-16">
         <h2 className="text-xl font-semibold text-ink-50 sm:text-2xl">
-          See it work on a real wallet
+          See it work on a real Bitcoin address
         </h2>
         <Button asChild size="lg" className="mt-6">
           <Link to="/check">Check a wallet for free</Link>
