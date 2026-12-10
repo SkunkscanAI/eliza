@@ -94,7 +94,7 @@ function pageFile(pathname: string): string {
   const page = pathname.replace(/\/+$/, "").slice(1);
   if (page === "" || page === "index.html") return join(DIST_DIR, "index.html");
   const own = join(DIST_DIR, "pages", `${page}.html`);
-  if (/^[a-z-]+$/.test(page) && existsSync(own)) return own;
+  if (/^(guides\/)?[a-z-]+$/.test(page) && existsSync(own)) return own;
   return join(DIST_DIR, "pages", "noindex.html");
 }
 

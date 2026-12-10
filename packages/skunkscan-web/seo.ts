@@ -3,7 +3,7 @@
 // title, description and address (see seoPages() below and serve.ts).
 // Wording follows what the pages themselves say; no new claims.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
 
 const SITE = "https://skunkscan.net";
@@ -73,6 +73,12 @@ const PAGES = [
     description:
       "What each score in a SkunkScan report measures, in plain language. These are evidence-based estimates, not guarantees.",
   },
+  {
+    path: "/guides/check-bitcoin-address-before-sending",
+    title: "How to Check a Bitcoin Address Before You Send - SkunkScan",
+    description:
+      "A plain-English checklist to use before sending Bitcoin: confirm the address, spot scam warning signs, send a test, and run a free risk check.",
+  },
 ];
 
 const escapeHtml = (text: string) =>
@@ -120,7 +126,9 @@ export function seoPages(): Plugin {
       if (!BLOCK.test(index)) throw new Error("index.html has no <!--seo--> marker");
       mkdirSync(join(outDir, "pages"), { recursive: true });
       for (const page of PAGES.slice(1)) {
-        writeFileSync(join(outDir, "pages", `${page.path.slice(1)}.html`), index.replace(BLOCK, () => headTags(page)));
+        const file = join(outDir, "pages", `${page.path.slice(1)}.html`);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, index.replace(BLOCK, () => headTags(page)));
       }
       writeFileSync(join(outDir, "pages", "noindex.html"), index.replace(BLOCK, () => headTags(null)));
       const urls = PAGES.map((page) => `  <url><loc>${SITE}${page.path}</loc></url>`).join("\n");

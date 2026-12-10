@@ -117,7 +117,7 @@ jobs:
           }
           has() { grep -qF -- "$1" body.txt || fail "$2 is missing: $1"; }
 
-          for page in / /check /pricing /how-it-works /about /faq /contact /terms /privacy /changelog /understanding-your-report; do
+          for page in / /check /pricing /how-it-works /about /faq /contact /terms /privacy /changelog /understanding-your-report /guides/check-bitcoin-address-before-sending; do
             get "$page" text/html
             grep -qE '<title>[^<]+</title>' body.txt || fail "$page has no title"
             grep -qE '<meta name="description" content="[^"]+"' body.txt || fail "$page has no description"
@@ -125,7 +125,7 @@ jobs:
             has 'property="og:image" content="https://skunkscan.net/og-image.png"' "$page"
             if grep -q noindex body.txt; then fail "$page is marked noindex"; fi
           done
-          for page in /login /register /account /reset-password /verify-email /report/bitcoin/x /no-such-page; do
+          for page in /login /register /account /reset-password /verify-email /report/bitcoin/x /no-such-page /guides /guides/no-such-guide; do
             get "$page" text/html
             has '<meta name="robots" content="noindex"' "$page"
           done
@@ -134,6 +134,9 @@ jobs:
           has 'Disallow: /reset-password' robots.txt
           get /sitemap.xml application/xml
           has '<loc>https://skunkscan.net/privacy</loc>' sitemap.xml
+          has '<loc>https://skunkscan.net/guides/check-bitcoin-address-before-sending</loc>' sitemap.xml
+          docker exec web test -f /app/dist/pages/guides/check-bitcoin-address-before-sending.html \
+            || fail "the guide page is missing from dist"
           get /og-image.png image/png
           get /favicon.ico image/x-icon
 
