@@ -20,6 +20,7 @@ const MIME: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
 };
 
 if (!existsSync(join(DIST_DIR, "index.html"))) {
@@ -86,6 +87,17 @@ function withSecurityHeaders(response: Response): Response {
   return response;
 }
 
+// The HTML for a page address: the home page, a public page's own file (its own
+// title and canonical, see seo.ts), or else the noindex copy - sign-in, account,
+// report and unknown paths. All of them run the same app.
+function pageFile(pathname: string): string {
+  const page = pathname.replace(/\/+$/, "").slice(1);
+  if (page === "" || page === "index.html") return join(DIST_DIR, "index.html");
+  const own = join(DIST_DIR, "pages", `${page}.html`);
+  if (/^[a-z-]+$/.test(page) && existsSync(own)) return own;
+  return join(DIST_DIR, "pages", "noindex.html");
+}
+
 function handleRequest(req: Request): Response {
   const url = new URL(req.url);
   let pathname: string;
@@ -136,14 +148,14 @@ function handleRequest(req: Request): Response {
   }
 
   // Single-page app - any non-asset request (no extension, or .html)
-  // falls back to index.html so React Router's client-side routes
+  // gets the app's HTML (see pageFile) so React Router's client-side routes
   // (/pricing, /check, ...) work on a direct navigation/refresh.
   const ext = extname(pathname).toLowerCase();
   if (ext && ext !== ".html") {
     return new Response("Not found", { status: 404 });
   }
 
-  return new Response(Bun.file(join(DIST_DIR, "index.html")), {
+  return new Response(Bun.file(pageFile(pathname)), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "public, max-age=0, must-revalidate",

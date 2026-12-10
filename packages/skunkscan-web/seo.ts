@@ -1,0 +1,133 @@
+// What search engines and link previews read. They mostly do not run
+// JavaScript, so the build writes one HTML file per public page with its own
+// title, description and address (see seoPages() below and serve.ts).
+// Wording follows what the pages themselves say; no new claims.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { Plugin } from "vite";
+
+const SITE = "https://skunkscan.net";
+
+const HOME = {
+  path: "/",
+  title: "SkunkScan — Skunk it before you trust it",
+  description:
+    "Free Bitcoin wallet risk check before you send or receive. Paste an address and get a plain-language Trust Check in seconds. No wallet connection needed.",
+};
+
+// Public pages only: these are indexed and listed in sitemap.xml. Anything not
+// listed (sign-in, account, password reset, reports, unknown paths) gets the
+// noindex page.
+const PAGES = [
+  HOME,
+  {
+    path: "/check",
+    title: "Check a wallet — SkunkScan",
+    description: "Paste a Bitcoin wallet address for a free risk check. Bitcoin wallets only for now.",
+  },
+  {
+    path: "/pricing",
+    title: "Pricing — SkunkScan",
+    description: "Start free. The paid prices are planned - nothing is charged yet.",
+  },
+  {
+    path: "/how-it-works",
+    title: "How SkunkScan works",
+    description:
+      "Every result is built from real on-chain evidence, and we tell you exactly what that evidence is - and isn't.",
+  },
+  {
+    path: "/about",
+    title: "About SkunkScan",
+    description:
+      "SkunkScan exists for one moment: right before you send crypto to an address you're not sure about, or accept it from one.",
+  },
+  {
+    path: "/faq",
+    title: "Frequently asked questions — SkunkScan",
+    description: "Frequently asked questions about SkunkScan, a Bitcoin wallet risk check.",
+  },
+  {
+    path: "/contact",
+    title: "Contact — SkunkScan",
+    description: "Question about a result, a bug to report, or something else - email us directly.",
+  },
+  {
+    path: "/terms",
+    title: "Terms of Service — SkunkScan",
+    description: "Terms of Service for SkunkScan, which is in beta and free to use.",
+  },
+  {
+    path: "/privacy",
+    title: "Privacy Policy — SkunkScan",
+    description: "Privacy Policy for SkunkScan, which is in beta and free to use.",
+  },
+  {
+    path: "/changelog",
+    title: "Changelog — SkunkScan",
+    description: "What's shipped so far, newest first.",
+  },
+  {
+    path: "/understanding-your-report",
+    title: "Understanding Your Report — SkunkScan",
+    description:
+      "What each score in a SkunkScan report measures, in plain language. These are evidence-based estimates, not guarantees.",
+  },
+];
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const BLOCK = /<!--seo:start-->[\s\S]*?<!--seo:end-->/;
+
+/** The tags for one page. `null` is the not-to-be-indexed version. */
+function headTags(page: (typeof PAGES)[number] | null): string {
+  const title = escapeHtml(page?.title ?? "SkunkScan");
+  const description = escapeHtml((page ?? HOME).description);
+  const url = page ? `${SITE}${page.path}` : null;
+  return [
+    "<!--seo:start-->",
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    url ? `<link rel="canonical" href="${url}" />` : `<meta name="robots" content="noindex" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="SkunkScan" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    ...(url ? [`<meta property="og:url" content="${url}" />`] : []),
+    `<meta property="og:image" content="${SITE}/og-image.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="SkunkScan — Skunk it before you trust it" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    "<!--seo:end-->",
+  ].join("\n    ");
+}
+
+export function seoPages(): Plugin {
+  let outDir = "dist";
+  return {
+    name: "skunkscan-seo-pages",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml: (html) => html.replace("<!--seo-->", headTags(HOME)),
+    // After the build: copy the finished index.html once per page, swapping the
+    // tags, and write the sitemap from the same list so the two cannot drift.
+    closeBundle() {
+      if (this.meta.watchMode) return;
+      const index = readFileSync(join(outDir, "index.html"), "utf8");
+      if (!BLOCK.test(index)) throw new Error("index.html has no <!--seo--> marker");
+      mkdirSync(join(outDir, "pages"), { recursive: true });
+      for (const page of PAGES.slice(1)) {
+        writeFileSync(join(outDir, "pages", `${page.path.slice(1)}.html`), index.replace(BLOCK, () => headTags(page)));
+      }
+      writeFileSync(join(outDir, "pages", "noindex.html"), index.replace(BLOCK, () => headTags(null)));
+      const urls = PAGES.map((page) => `  <url><loc>${SITE}${page.path}</loc></url>`).join("\n");
+      writeFileSync(
+        join(outDir, "sitemap.xml"),
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      );
+    },
+  };
+}
