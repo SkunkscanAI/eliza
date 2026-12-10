@@ -19,6 +19,7 @@ import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
 import { VerifyEmail } from "./pages/VerifyEmail";
 import { Account } from "./pages/Account";
+import { GuideCheckBitcoinAddress } from "./pages/GuideCheckBitcoinAddress";
 import { AuthProvider } from "./lib/AuthContext";
 
 // No basename needed - this app is now deployed as its own standalone
@@ -46,6 +47,10 @@ export function App() {
               <Route path="/terms" element={<Terms />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/changelog" element={<Changelog />} />
+              <Route
+                path="/guides/check-bitcoin-address-before-sending"
+                element={<GuideCheckBitcoinAddress />}
+              />
               <Route path="/understanding-your-report" element={<UnderstandingYourReport />} />
               <Route path="/register" element={<Register />} />
               <Route path="/login" element={<Login />} />
