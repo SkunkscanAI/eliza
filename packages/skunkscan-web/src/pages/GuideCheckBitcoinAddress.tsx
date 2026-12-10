@@ -79,8 +79,8 @@ export function GuideCheckBitcoinAddress() {
               SkunkScan
             </Link>
             . It looks at the address's public history on the Bitcoin network and explains, in
-            plain language, anything that deserves a second look. It is free during the beta, and
-            you do not need to connect a wallet.
+            plain language, anything that deserves a second look. You do not need to connect a
+            wallet. 2 free checks a day, 5 with a free account.
           </p>
           <p>Two things to keep in mind:</p>
           <ul className="list-disc space-y-2 pl-5">
@@ -105,7 +105,7 @@ export function GuideCheckBitcoinAddress() {
             <li>It can help you spot signs that deserve caution before you send.</li>
             <li>
               It cannot prove who owns an address, and it cannot promise that an address is safe.
-              A "clean" result is a good sign, not a guarantee.
+              A "green" result is a good sign, not a guarantee.
             </li>
           </ul>
           <p>Use it together with the other steps, not instead of them.</p>
@@ -158,7 +158,7 @@ export function GuideCheckBitcoinAddress() {
             address for each payment.
           </p>
           <p>
-            <strong>If a check says "low risk", can I relax?</strong> It is a good sign, but not a
+            <strong>If the result is green, can I relax?</strong> It is a good sign, but not a
             promise. Keep following the steps above, especially for large amounts.
           </p>
         </LegalSection>
