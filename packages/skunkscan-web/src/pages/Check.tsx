@@ -6,9 +6,9 @@ import { TrustCheckWidget } from "../components/TrustCheckWidget";
 export function Check() {
   return (
     <section className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
-      <h1 className="text-2xl font-bold text-ink-50 sm:text-3xl">Check a wallet</h1>
+      <h1 className="text-2xl font-bold text-ink-50 sm:text-3xl">Check a Bitcoin address</h1>
       <p className="mt-2 text-base text-ink-200">
-        Paste any wallet address below for a free, instant risk check.
+        Paste a Bitcoin address below for a free risk check before you send.
       </p>
 
       <div className="mt-8 rounded-2xl border border-ink-800 bg-ink-900/60 p-4 sm:p-8">

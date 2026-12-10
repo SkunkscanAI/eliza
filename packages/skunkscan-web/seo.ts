@@ -10,9 +10,9 @@ const SITE = "https://skunkscan.net";
 
 const HOME = {
   path: "/",
-  title: "SkunkScan — Skunk it before you trust it",
+  title: "Check a Bitcoin Address for Scam Warning Signs - SkunkScan",
   description:
-    "Free Bitcoin wallet risk check before you send or receive. Paste an address and get a plain-language Trust Check in seconds. No wallet connection needed.",
+    "Check a Bitcoin address for scam warning signs before you send, with a free, plain-language risk estimate that is not a guarantee.",
 };
 
 // Public pages only: these are indexed and listed in sitemap.xml. Anything not
@@ -22,8 +22,9 @@ const PAGES = [
   HOME,
   {
     path: "/check",
-    title: "Check a wallet — SkunkScan",
-    description: "Paste a Bitcoin wallet address for a free risk check. Bitcoin wallets only for now.",
+    title: "Free Bitcoin Address Scam Check - SkunkScan",
+    description:
+      "Paste a Bitcoin address to look for scam warning signs before you send - a free estimate, not a guarantee.",
   },
   {
     path: "/pricing",
@@ -40,7 +41,7 @@ const PAGES = [
     path: "/about",
     title: "About SkunkScan",
     description:
-      "SkunkScan exists for one moment: right before you send crypto to an address you're not sure about, or accept it from one.",
+      "SkunkScan exists for one moment: right before you send Bitcoin to an address you're not sure about, or accept it from one.",
   },
   {
     path: "/faq",

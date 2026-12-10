@@ -160,7 +160,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
           placeholder={
             showChainPicker ? "Paste a wallet address" : `Paste a ${CHAIN_LABEL[chain]} address`
           }
-          aria-label="Wallet address"
+          aria-label={`${CHAIN_LABEL[chain]} address`}
           className="flex-1"
           inputMode="text"
           autoCapitalize="off"
