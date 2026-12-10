@@ -12,7 +12,7 @@ const TRUST_POINTS = [
 const STEPS = [
   {
     title: "Paste the address",
-    body: "Any Bitcoin wallet address.",
+    body: "Any Bitcoin address.",
   },
   {
     title: "We check it in seconds",
@@ -33,8 +33,8 @@ export function Home() {
             Skunk it before you trust it.
           </h1>
           <p className="mt-4 text-base text-ink-200 sm:text-lg">
-            Paste a wallet address and get a free, plain-language risk check before you send
-            crypto to it — or receive it from it. No wallet connection needed. 2 free checks a day, 5 with a free account.
+            Paste a Bitcoin address and get a free, plain-language risk check before you send
+            Bitcoin to it — or receive Bitcoin from it. No wallet connection needed. 2 free checks a day, 5 with a free account.
           </p>
         </div>
 
@@ -115,7 +115,7 @@ export function Home() {
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-ink-800 bg-ink-900/60 p-6 text-center sm:p-10">
           <ShieldCheck className="h-8 w-8 text-signal-green" />
           <h2 className="text-xl font-semibold text-ink-50 sm:text-2xl">
-            Want the full picture on a wallet?
+            Want the full picture on a Bitcoin address?
           </h2>
           <p className="max-w-md text-sm text-ink-200 sm:text-base">
             The free check above covers the essentials. Deeper investigation tiers are on the

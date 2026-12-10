@@ -20,6 +20,7 @@ import { ResetPassword } from "./pages/ResetPassword";
 import { VerifyEmail } from "./pages/VerifyEmail";
 import { Account } from "./pages/Account";
 import { GuideCheckBitcoinAddress } from "./pages/GuideCheckBitcoinAddress";
+import { NotFound } from "./pages/NotFound";
 import { AuthProvider } from "./lib/AuthContext";
 
 // No basename needed - this app is now deployed as its own standalone
@@ -58,6 +59,7 @@ export function App() {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/account" element={<Account />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
           <Footer />
