@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { seoPages } from "./seo";
 
 // Deployed as its own standalone Railway service (railway.json + Dockerfile
 // in this package) with its own root URL - "/" is genuinely free here,
@@ -13,7 +14,7 @@ import { defineConfig } from "vite";
 // produces anymore).
 export default defineConfig({
   base: "/",
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), seoPages()],
   build: {
     outDir: "dist",
   },

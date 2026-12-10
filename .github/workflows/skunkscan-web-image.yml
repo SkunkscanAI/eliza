@@ -105,6 +105,38 @@ jobs:
           check "unreadable path" "$base/%E0%A4%A"
           check "old-hostname redirect" -H "Host: old.up.railway.app" "$base/"
 
+      # What search engines and link previews read, as the server sends it.
+      - name: Check titles, descriptions, canonicals, robots.txt and sitemap
+        run: |
+          base=http://localhost:4466
+          fail() { echo "::error::$1"; exit 1; }
+          # $1 = path, $2 = expected content type; the body lands in body.txt.
+          get() {
+            got=$(curl -sS -o body.txt -w '%{http_code} %{content_type}' "$base$1")
+            case "$got" in "200 $2"*) echo "ok: $1 ($got)" ;; *) fail "$1 answered $got, expected 200 $2" ;; esac
+          }
+          has() { grep -qF -- "$1" body.txt || fail "$2 is missing: $1"; }
+
+          for page in / /check /pricing /how-it-works /about /faq /contact /terms /privacy /changelog /understanding-your-report; do
+            get "$page" text/html
+            grep -qE '<title>[^<]+</title>' body.txt || fail "$page has no title"
+            grep -qE '<meta name="description" content="[^"]+"' body.txt || fail "$page has no description"
+            has "<link rel=\"canonical\" href=\"https://skunkscan.net$page\"" "$page"
+            has 'property="og:image" content="https://skunkscan.net/og-image.png"' "$page"
+            if grep -q noindex body.txt; then fail "$page is marked noindex"; fi
+          done
+          for page in /login /register /account /reset-password /verify-email /report/bitcoin/x /no-such-page; do
+            get "$page" text/html
+            has '<meta name="robots" content="noindex"' "$page"
+          done
+          get /robots.txt text/plain
+          has 'Sitemap: https://skunkscan.net/sitemap.xml' robots.txt
+          has 'Disallow: /reset-password' robots.txt
+          get /sitemap.xml application/xml
+          has '<loc>https://skunkscan.net/privacy</loc>' sitemap.xml
+          get /og-image.png image/png
+          get /favicon.ico image/x-icon
+
       - name: Container logs on failure
         if: failure()
         run: docker logs web || true
