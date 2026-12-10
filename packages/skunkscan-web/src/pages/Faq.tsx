@@ -2,9 +2,9 @@ import { Link } from "react-router-dom";
 
 const FAQ_ITEMS = [
   {
-    question: "Why does my clean wallet show a warning?",
+    question: "Why does my clean Bitcoin address show a warning?",
     answer:
-      "A warning isn't always about risk - most warnings are us disclosing a real limitation in what we could check, not a red flag about the wallet itself. For example, if a wallet's full token history couldn't be retrieved in time, we say so explicitly rather than silently treating it as \"holds nothing else.\" Read the specific warning text - it will tell you exactly what couldn't be checked, not that something is wrong.",
+      "A warning isn't always about risk - most warnings are us disclosing a real limitation in what we could check, not a red flag about the address itself. For example, if an address's full token history couldn't be retrieved in time, we say so explicitly rather than silently treating it as \"holds nothing else.\" Read the specific warning text - it will tell you exactly what couldn't be checked, not that something is wrong.",
   },
   {
     question: "Why do some parts of a Bitcoin report look limited?",
@@ -12,19 +12,19 @@ const FAQ_ITEMS = [
       "Some of that is permanent, not a bug we're planning to fix. Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a real signal there. Bitcoin's known-infrastructure detection is also narrower by necessity - exchanges publish their own reserve addresses, but never their per-user deposit addresses, so we can only ever recognize the reserve wallets, not every exchange-linked address. See How It Works for the full, honest breakdown.",
   },
   {
-    question: "Does a green result mean the wallet is 100% safe?",
+    question: "Does a green result mean the Bitcoin address is 100% safe?",
     answer:
       "No. A green result means we didn't find evidence of risk in what we were able to check - it's not a guarantee, and it doesn't cover assets or activity outside what's visible on-chain (funds on an exchange, a different wallet, etc.). Treat it as one real, evidence-based input, not a final verdict.",
   },
   {
-    question: "Does checking a wallet cost anything?",
+    question: "Does checking a Bitcoin address cost anything?",
     answer:
       "The Trust Check (green/yellow/red plus the reasons why) is free, with no account required (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
   },
   {
     question: "Do you store the addresses I check?",
     answer:
-      "Not if you're logged out - a free check is shown to you and not saved. If you have an account, the wallets you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
+      "Not if you're logged out - a free check is shown to you and not saved. If you have an account, the Bitcoin addresses you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
   },
   {
     question: "Which blockchains do you support?",
@@ -33,7 +33,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you check sanctions lists?",
     answer:
-      "Yes, partially. We self-host the US Treasury's OFAC sanctions list and check every investigated Bitcoin wallet against it. EU, UK, and UN sanctions lists aren't connected yet - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
+      "Yes, partially. We self-host the US Treasury's OFAC sanctions list and check every investigated Bitcoin address against it. EU, UK, and UN sanctions lists aren't connected yet - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
   },
 ];
 

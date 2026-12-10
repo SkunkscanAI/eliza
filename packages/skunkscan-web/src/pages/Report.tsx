@@ -74,7 +74,7 @@ export function Report() {
         }
         const body = outcome.report;
         if (body.status !== "supported") {
-          setError(body.summary || "Could not investigate this wallet.");
+          setError(body.summary || "Could not investigate this Bitcoin address.");
           return;
         }
         setReport(body);
@@ -88,11 +88,11 @@ export function Report() {
       <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
         <h1 className="text-2xl font-bold text-ink-50 sm:text-3xl">Chain not supported</h1>
         <p className="mt-4 text-base text-ink-200">
-          SkunkScan currently only supports {enabledChainsLabel()} wallets, so there's no report
+          SkunkScan currently only supports {enabledChainsLabel()} addresses, so there's no report
           to show for this address.
         </p>
         <Button asChild size="lg" className="mt-8">
-          <Link to="/check">Check a {enabledChainsLabel()} wallet</Link>
+          <Link to="/check">Check a {enabledChainsLabel()} address</Link>
         </Button>
       </div>
     );
@@ -178,12 +178,12 @@ export function Report() {
           <ReportNav showPatternAlerts={patternDetectionRan} />
         </div>
 
-        <ReportSection id="overview" title="Wallet Overview" subtitle={`${chain} · ${address}`}>
+        <ReportSection id="overview" title="Address Overview" subtitle={`${chain} · ${address}`}>
           <StatGrid
             stats={[
               { label: "Balance", value: `${balance?.nativeAmount?.toLocaleString() ?? "-"} ${balance?.nativeSymbol ?? ""}` },
               {
-                label: "Wallet age",
+                label: "Address age",
                 value: age?.classification ?? "unknown",
                 note: formatUnixDate(age?.firstKnownTransactionAt)
                   ? `First known transaction: ${formatUnixDate(age?.firstKnownTransactionAt)}`

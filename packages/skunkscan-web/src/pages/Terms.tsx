@@ -1,6 +1,6 @@
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "2 December 2026";
+const LAST_UPDATED = "10 December 2026";
 
 // An individual trading under the product name - not a registered company.
 const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
@@ -43,15 +43,10 @@ export function Terms() {
           <p>
             SkunkScan provides evidence-based analysis of public blockchain data. It is not
             financial advice, investment advice, or legal advice, and it does not establish the
-            identity, intent, or legality of any wallet's owner or activity. A "low risk" result
+            identity, intent, or legality of any wallet's owner or activity. A "green" result
             is not a guarantee of safety - it means no evidence of risk was found in what
             SkunkScan was able to check. Always use your own judgment before sending or receiving
             funds.
-          </p>
-          <p>
-            SkunkScan's operator has also created a separate cryptocurrency token called SKSCAN. The
-            token is not part of the SkunkScan service: it gives no access, discounts or other
-            benefits here, and nothing on this site is a recommendation to buy, hold or sell it.
           </p>
         </LegalSection>
 
