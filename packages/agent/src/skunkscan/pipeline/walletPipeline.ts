@@ -3,6 +3,7 @@ import { analyzeWalletAge } from "../analyzers/walletAge";
 import { analyzeWalletDormancy } from "../analyzers/walletDormancy";
 import { analyzeWalletAssessment } from "../analyzers/assessment";
 import { analyzeWalletBehavior } from "../analyzers/behavior";
+import { getSanctionsRegistryStatus } from "../exposure/sanctionsRegistry";
 import { rewordForBitcoinScope } from "../analyzers/bitcoinWording";
 import { analyzeWalletCaseSummary } from "../analyzers/caseSummary";
 import { analyzeWalletCompliance } from "../analyzers/compliance";
@@ -51,6 +52,9 @@ import {
 export async function runWalletPipeline(
   input: WalletPipelineInput,
 ): WalletPipelineOutput {
+  // Read before any lookup: a list that loads halfway through did not screen
+  // everything.
+  const listLoadedAtStart = getSanctionsRegistryStatus().connected;
   // Used everywhere a transfer needs to be matched against "this wallet" -
   // funding/relationships/exposure. Falls back to the single address for
   // every chain except Bitcoin xpub input (see WalletPipelineInput's
@@ -441,5 +445,5 @@ export async function runWalletPipeline(
     investigationReport,
     investigationNarrative,
   });
-  return rewordForBitcoinScope(input.chain, worded);
+  return rewordForBitcoinScope(input.chain, worded, listLoadedAtStart);
 }

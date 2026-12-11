@@ -83,7 +83,7 @@ export function createFakeBlockchair(
     if (url.hostname !== "api.blockchair.com") {
       // The OFAC address list download.
       return /XBT/.test(url.pathname)
-        ? new Response(`${(options.sanctioned ?? []).join("\n")}\n`)
+        ? new Response(`${(options.sanctioned ?? ["1FixtureListedAddress00000000000"]).join("\n")}\n`)
         : new Response("");
     }
 

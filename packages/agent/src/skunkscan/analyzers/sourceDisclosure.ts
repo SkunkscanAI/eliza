@@ -98,5 +98,9 @@ export function describeConnectedSources(
 export function buildScopeDisclosure(
   sourcesChecked: WalletComplianceScreeningSource[] | undefined,
 ): string {
+  if (!sourcesChecked?.some((source) => source.status === "connected")) {
+    return "This address was not screened against any list - not a guarantee of safety.";
+  }
+
   return `Checked against ${describeConnectedSources(sourcesChecked)} only - not a guarantee of safety, and not a comprehensive screen.`;
 }

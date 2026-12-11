@@ -40,6 +40,8 @@ type TrustCheckCard = {
   trustDisplay?: string;
   exposureDisplay?: string;
   scopeDisclosure: string;
+  // Optional: an older backend does not send it.
+  sanctionsScreened?: boolean;
   patternAlerts: TrustCheckPatternAlert[];
   patternDetectionRan?: boolean;
   warnings: string[];
@@ -205,7 +207,9 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
           <p className={`text-sm font-semibold ${TIER_STYLE[card.tier].text}`}>
             {card.tier === "red" && card.patternAlerts.length > 0
               ? "Warning pattern found"
-              : TIER_STYLE[card.tier].label}
+              : card.tier === "green" && card.sanctionsScreened === false
+                ? "Screening unavailable"
+                : TIER_STYLE[card.tier].label}
           </p>
           <h3 className="mt-1 text-lg font-semibold text-ink-50 sm:text-xl">{card.headline}</h3>
 

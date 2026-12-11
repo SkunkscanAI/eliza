@@ -1001,6 +1001,7 @@ export type WalletTrustCheckCard = {
   // broader guarantee than what was actually screened. Built from
   // complianceScreening.sourcesChecked via sourceDisclosure.ts.
   scopeDisclosure: string;
+  sanctionsScreened: boolean;
   // Surfaced on the free card, not gated behind the full report - the
   // value of behavioral pattern detection is catching brand-new scams no
   // list contains, so it needs to be visible at the point where it can

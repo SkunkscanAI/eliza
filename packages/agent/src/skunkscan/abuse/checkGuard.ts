@@ -11,6 +11,7 @@
 import { logger } from "@elizaos/core";
 import { isBitcoinXpub } from "../blockchair";
 import { requireBlockchainConnector } from "../chains/registry";
+import { getSanctionsRegistryStatus } from "../exposure/sanctionsRegistry";
 import type { SupportedChain } from "../types";
 import {
   ensureBudgetLoaded,
@@ -100,7 +101,12 @@ export async function runGuardedCheck<R extends { status?: string }>(input: {
     };
   }
 
-  const key = buildCacheKey(chain, address);
+  // A result made before the sanctions list loaded must not be served from the
+  // cache once it has.
+  const unscreened = getSanctionsRegistryStatus().connected
+    ? ""
+    : "|unscreened";
+  const key = `${buildCacheKey(chain, address)}${unscreened}`;
   const lookup = cache.lookup(key);
 
   if (lookup.kind === "hit") {

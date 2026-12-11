@@ -1,3 +1,4 @@
+import { logger } from "@elizaos/core";
 import { isEvmChain, SupportedChain } from "../types";
 import { ExposureRegistryEntry } from "./staticRegistry";
 
@@ -57,13 +58,25 @@ const CHAIN_ASSET_CODES: Partial<Record<SupportedChain, string>> = {
 // silent gap.
 const REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
 
+// One download attempt (all files together) is abandoned after this long, and a
+// failed attempt is retried after RETRY_INTERVAL_MS.
+const DOWNLOAD_TIMEOUT_MS = 20 * 1000;
+const RETRY_INTERVAL_MS = 60 * 1000;
+// How long readiness waits for the first load before giving up on waiting.
+export const SANCTIONS_STARTUP_LIMIT_MS = 20 * 1000;
+
 let registryByChain: Partial<Record<SupportedChain, ReadonlySet<string>>> = {};
 let lastSuccessfulRefreshAt: number | null = null;
-let refreshTimer: ReturnType<typeof setInterval> | undefined;
+let startedAt: number | null = null;
+let timers: Array<ReturnType<typeof setTimeout>> = [];
 
-async function fetchAssetList(assetCode: string): Promise<string[]> {
+async function fetchAssetList(
+  assetCode: string,
+  signal: AbortSignal,
+): Promise<string[]> {
   const response = await fetch(
     `${OFAC_LIST_BASE_URL}/sanctioned_addresses_${assetCode}.txt`,
+    { signal },
   );
 
   if (!response.ok) {
@@ -80,7 +93,7 @@ async function fetchAssetList(assetCode: string): Promise<string[]> {
     .filter(Boolean);
 }
 
-async function refreshSanctionsRegistry(): Promise<void> {
+async function refreshSanctionsRegistry(signal: AbortSignal): Promise<void> {
   // Fetch each distinct asset code once (ETH is reused for both ethereum
   // and base) rather than once per chain - halves the real request count.
   const distinctAssetCodes = Array.from(
@@ -90,7 +103,12 @@ async function refreshSanctionsRegistry(): Promise<void> {
   const addressesByAsset = new Map<string, string[]>();
 
   for (const assetCode of distinctAssetCodes) {
-    addressesByAsset.set(assetCode, await fetchAssetList(assetCode));
+    addressesByAsset.set(assetCode, await fetchAssetList(assetCode, signal));
+  }
+
+  // An empty Bitcoin file is a broken download, not "nobody is sanctioned".
+  if (!addressesByAsset.get("XBT")?.length) {
+    throw new Error("OFAC sanctions list fetch returned no Bitcoin addresses");
   }
 
   // Only reached if every fetch above succeeded - a partial failure (e.g.
@@ -122,33 +140,72 @@ async function refreshSanctionsRegistry(): Promise<void> {
   lastSuccessfulRefreshAt = Date.now();
 }
 
-// Idempotent - safe to call from multiple code paths (e.g. server boot and
-// the first real investigation) without starting duplicate timers.
+function later(work: () => void, delayMs: number): void {
+  const timer = setTimeout(work, delayMs);
+  // Don't keep the process alive solely for this timer.
+  timer.unref?.();
+  timers.push(timer);
+}
+
+// One attempt, then schedules the next: 12 hours after a success, a minute
+// after a failure. A failed attempt leaves the last good list in place.
+async function refreshAndSchedule(): Promise<void> {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(new Error("OFAC sanctions list download timed out")),
+    DOWNLOAD_TIMEOUT_MS,
+  );
+  timeout.unref?.();
+  let delayMs = REFRESH_INTERVAL_MS;
+  try {
+    await refreshSanctionsRegistry(controller.signal);
+  } catch (error) {
+    delayMs = RETRY_INTERVAL_MS;
+    logger.error(
+      { error: error instanceof Error ? error.message : String(error) },
+      lastSuccessfulRefreshAt === null
+        ? "[sanctionsRegistry] sanctions list not loaded yet - retrying in 1 minute"
+        : "[sanctionsRegistry] sanctions list refresh failed - keeping the last good list, retrying in 1 minute",
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
+  timers = [];
+  later(() => void refreshAndSchedule(), delayMs);
+}
+
+// Idempotent. Called when the API server starts; never blocks and never throws.
 export function ensureSanctionsRegistryStarted(): void {
-  if (refreshTimer) {
+  if (startedAt !== null) {
     return;
   }
+  startedAt = Date.now();
+  void refreshAndSchedule();
+}
 
-  void refreshSanctionsRegistry().catch((error) => {
-    // eslint-disable-next-line no-console
-    console.error(
-      "[sanctionsRegistry] initial OFAC sanctions list load failed - sanctions screening stays unavailable until a refresh succeeds:",
-      error,
-    );
-  });
+// Whether readiness should stop waiting: the list has loaded, or the startup
+// time limit has passed without it.
+export function getSanctionsStartupState():
+  | "loaded"
+  | "loading"
+  | "not_loaded" {
+  if (lastSuccessfulRefreshAt !== null) return "loaded";
+  if (
+    startedAt === null ||
+    Date.now() - startedAt < SANCTIONS_STARTUP_LIMIT_MS
+  ) {
+    return "loading";
+  }
+  return "not_loaded";
+}
 
-  refreshTimer = setInterval(() => {
-    void refreshSanctionsRegistry().catch((error) => {
-      // eslint-disable-next-line no-console
-      console.error(
-        "[sanctionsRegistry] periodic OFAC sanctions list refresh failed - continuing to serve the last successfully-loaded list:",
-        error,
-      );
-    });
-  }, REFRESH_INTERVAL_MS);
-
-  // Don't keep the process alive solely for this timer.
-  refreshTimer.unref?.();
+/** Test helper: forget the list and stop its timers. */
+export function resetSanctionsRegistryForTests(): void {
+  for (const timer of timers) clearTimeout(timer);
+  timers = [];
+  startedAt = null;
+  registryByChain = {};
+  lastSuccessfulRefreshAt = null;
 }
 
 export function lookupSanctionsRegistry(
