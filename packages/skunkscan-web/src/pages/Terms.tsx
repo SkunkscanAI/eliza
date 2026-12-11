@@ -1,6 +1,6 @@
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "10 December 2026";
+const LAST_UPDATED = "11 December 2026";
 
 // An individual trading under the product name - not a registered company.
 const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
@@ -44,8 +44,8 @@ export function Terms() {
             SkunkScan provides evidence-based analysis of public blockchain data. It is not
             financial advice, investment advice, or legal advice, and it does not establish the
             identity, intent, or legality of any wallet's owner or activity. A "green" result
-            is not a guarantee of safety - it means no evidence of risk was found in what
-            SkunkScan was able to check. Always use your own judgment before sending or receiving
+            is not a guarantee of safety - it means no US sanctions match was found.
+            Always use your own judgment before sending or receiving
             funds.
           </p>
         </LegalSection>

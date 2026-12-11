@@ -33,6 +33,7 @@ import {
   lookupSanctionsRegistry,
   resetSanctionsRegistryForTests,
 } from "./exposure/sanctionsRegistry";
+import { buildInvestigationCaseFromWalletResult } from "./investigations/fromWalletResult";
 import { investigateWallet } from "./wallet";
 
 const ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
@@ -158,6 +159,16 @@ describe("a Bitcoin check while the list is not loaded", () => {
     if (before.limited) throw new Error("limited");
     const card = buildTrustCheckCard(before.result);
     expect(card.sanctionsScreened).toBe(false);
+    expect(card.tier).toBe("yellow");
+    // The saved history dot gets the same colour.
+    expect(
+      buildInvestigationCaseFromWalletResult(
+        "user",
+        "bitcoin",
+        ADDRESS,
+        before.result,
+      ).metadata,
+    ).toMatchObject({ tier: "yellow" });
     expect(card.headline).toBe(BITCOIN_HEADLINES.unavailable);
     expect(before.result.complianceScreening?.sanctionsStatus).toBe(
       "not_screened",
