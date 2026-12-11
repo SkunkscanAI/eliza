@@ -391,7 +391,8 @@ export function Report() {
                 const sanctionsSourceName = sourceNameForCategory("sanctions");
 
                 const withSource = (status: string | undefined, sourceName: string | undefined) => {
-                  const label = status?.replace(/_/g, " ") ?? "unknown";
+                  const label =
+                    status === "not_screened" ? "not checked" : (status?.replace(/_/g, " ") ?? "unknown");
                   return sourceName ? `${label} (${sourceName})` : label;
                 };
 

@@ -58,7 +58,7 @@ function formatPatternAlertDate(detectedAt: string): string {
 
 const TIER_STYLE: Record<TrustCheckTier, { label: string; border: string; bg: string; text: string }> = {
   green: {
-    label: "Low risk",
+    label: "No sanctions match",
     border: "border-signal-green",
     bg: "bg-signal-green/10",
     text: "text-signal-green",
@@ -70,7 +70,7 @@ const TIER_STYLE: Record<TrustCheckTier, { label: string; border: string; bg: st
     text: "text-signal-yellow",
   },
   red: {
-    label: "High risk",
+    label: "Sanctions match",
     border: "border-signal-red",
     bg: "bg-signal-red/10",
     text: "text-signal-red",
@@ -203,7 +203,9 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
           className={`mt-6 rounded-xl border-2 p-5 sm:p-6 ${TIER_STYLE[card.tier].border} ${TIER_STYLE[card.tier].bg}`}
         >
           <p className={`text-sm font-semibold ${TIER_STYLE[card.tier].text}`}>
-            {TIER_STYLE[card.tier].label}
+            {card.tier === "red" && card.patternAlerts.length > 0
+              ? "Warning pattern found"
+              : TIER_STYLE[card.tier].label}
           </p>
           <h3 className="mt-1 text-lg font-semibold text-ink-50 sm:text-xl">{card.headline}</h3>
 

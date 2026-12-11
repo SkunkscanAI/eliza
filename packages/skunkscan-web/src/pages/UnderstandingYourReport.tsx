@@ -14,7 +14,7 @@ const SCORES = [
   },
   {
     name: "Trust",
-    body: "How much verified evidence supports trusting this Bitcoin address - built from address age, activity consistency, whether a funding source could be identified, and whether any exposure to risky addresses was found.",
+    body: "How much verified evidence supports trusting this Bitcoin address - built from address age, activity consistency, whether a funding source could be identified, and whether any US sanctions match was found.",
   },
   {
     name: "Risk",
@@ -22,7 +22,7 @@ const SCORES = [
   },
   {
     name: "Exposure",
-    body: "Whether this Bitcoin address has a direct or indirect on-chain connection to addresses already flagged as risky (scams, sanctioned addresses, known bad actors) in SkunkScan's sources.",
+    body: "Whether this Bitcoin address, its first sender or the addresses it dealt with appear on the US sanctions list. We do not have a list of Bitcoin scam addresses.",
   },
   {
     name: "Custody",
