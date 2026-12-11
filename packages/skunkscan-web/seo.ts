@@ -10,9 +10,9 @@ const SITE = "https://skunkscan.net";
 
 const HOME = {
   path: "/",
-  title: "Check a Bitcoin Address for Scam Warning Signs - SkunkScan",
+  title: "Check a Bitcoin Address Before You Send - SkunkScan",
   description:
-    "Check a Bitcoin address for scam warning signs before you send, with a free, plain-language risk estimate that is not a guarantee.",
+    "Check a Bitcoin address's public history and screen it against a US sanctions list before you send - an estimate, not a guarantee.",
 };
 
 // Public pages only: these are indexed and listed in sitemap.xml. Anything not
@@ -22,9 +22,9 @@ const PAGES = [
   HOME,
   {
     path: "/check",
-    title: "Free Bitcoin Address Scam Check - SkunkScan",
+    title: "Free Bitcoin Address Check - SkunkScan",
     description:
-      "Paste a Bitcoin address to look for scam warning signs before you send - a free estimate, not a guarantee.",
+      "Paste a Bitcoin address to see its public history and screen it against a US sanctions list - a free estimate, not a guarantee.",
   },
   {
     path: "/pricing",

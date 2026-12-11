@@ -3,6 +3,7 @@ import { analyzeWalletAge } from "../analyzers/walletAge";
 import { analyzeWalletDormancy } from "../analyzers/walletDormancy";
 import { analyzeWalletAssessment } from "../analyzers/assessment";
 import { analyzeWalletBehavior } from "../analyzers/behavior";
+import { rewordForBitcoinScope } from "../analyzers/bitcoinWording";
 import { analyzeWalletCaseSummary } from "../analyzers/caseSummary";
 import { analyzeWalletCompliance } from "../analyzers/compliance";
 import { analyzeWalletCustodyProfile } from "../analyzers/custody";
@@ -399,7 +400,7 @@ export async function runWalletPipeline(
       evidenceRecords,
     );
 
-  return rewordForUnlabelledSender(input.chain, {
+  const worded = rewordForUnlabelledSender(input.chain, {
     activity,
     age,
     dormancy,
@@ -440,4 +441,5 @@ export async function runWalletPipeline(
     investigationReport,
     investigationNarrative,
   });
+  return rewordForBitcoinScope(input.chain, worded);
 }
