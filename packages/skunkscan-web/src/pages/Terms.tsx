@@ -1,6 +1,6 @@
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "2 December 2026";
+const LAST_UPDATED = "10 December 2026";
 
 // An individual trading under the product name - not a registered company.
 const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
@@ -28,13 +28,13 @@ export function Terms() {
 
         <LegalSection title="2. What SkunkScan is">
           <p>
-            SkunkScan is a wallet risk-check tool. You paste a public Bitcoin wallet address, and
+            SkunkScan is a Bitcoin address risk-check tool. You paste a public Bitcoin address, and
             SkunkScan analyzes real on-chain data to return a risk summary - a free Trust Check
             (green/yellow/red plus reasons), and a more detailed full investigation report.
           </p>
           <p>
             You don't need an account, a connected wallet or any personal information to use the
-            free Trust Check or the full report. An account is optional: it adds a saved history of the wallets whose full report you opened while logged in (see our Privacy Policy for exactly what
+            free Trust Check or the full report. An account is optional: it adds a saved history of the Bitcoin addresses whose full report you opened while logged in (see our Privacy Policy for exactly what
             is stored).
           </p>
         </LegalSection>
@@ -43,15 +43,10 @@ export function Terms() {
           <p>
             SkunkScan provides evidence-based analysis of public blockchain data. It is not
             financial advice, investment advice, or legal advice, and it does not establish the
-            identity, intent, or legality of any wallet's owner or activity. A "low risk" result
+            identity, intent, or legality of any wallet's owner or activity. A "green" result
             is not a guarantee of safety - it means no evidence of risk was found in what
             SkunkScan was able to check. Always use your own judgment before sending or receiving
             funds.
-          </p>
-          <p>
-            SkunkScan's operator has also created a separate cryptocurrency token called SKSCAN. The
-            token is not part of the SkunkScan service: it gives no access, discounts or other
-            benefits here, and nothing on this site is a recommendation to buy, hold or sell it.
           </p>
         </LegalSection>
 

@@ -46,7 +46,7 @@ const PAGES = [
   {
     path: "/faq",
     title: "Frequently asked questions — SkunkScan",
-    description: "Frequently asked questions about SkunkScan, a Bitcoin wallet risk check.",
+    description: "Frequently asked questions about SkunkScan, a Bitcoin address risk check.",
   },
   {
     path: "/contact",

@@ -58,7 +58,7 @@ export function FundingSource({
     <div className="mb-6 rounded-lg border border-ink-800 p-4">
       <h3 className="text-sm font-semibold text-ink-50">Funding source</h3>
       <p className="mt-1 text-sm text-ink-400">
-        A sender in this wallet's first transaction
+        A sender in this Bitcoin address's first transaction
       </p>
 
       <div className="mt-3">

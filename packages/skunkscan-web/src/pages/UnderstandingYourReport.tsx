@@ -10,11 +10,11 @@ const SCORES = [
   },
   {
     name: "Whale",
-    body: "How large and established this wallet's on-chain footprint looks - based on estimated portfolio value, wallet age, and recent activity. A high whale score is a size signal, not a trust signal on its own.",
+    body: "How large and established this Bitcoin address's on-chain footprint looks - based on estimated portfolio value, address age, and recent activity. A high whale score is a size signal, not a trust signal on its own.",
   },
   {
     name: "Trust",
-    body: "How much verified evidence supports trusting this wallet - built from wallet age, activity consistency, whether a funding source could be identified, and whether any exposure to risky wallets was found.",
+    body: "How much verified evidence supports trusting this Bitcoin address - built from address age, activity consistency, whether a funding source could be identified, and whether any exposure to risky addresses was found.",
   },
   {
     name: "Risk",
@@ -22,31 +22,31 @@ const SCORES = [
   },
   {
     name: "Exposure",
-    body: "Whether this wallet has a direct or indirect on-chain connection to wallets already flagged as risky (scams, sanctioned addresses, known bad actors) in SkunkScan's sources.",
+    body: "Whether this Bitcoin address has a direct or indirect on-chain connection to addresses already flagged as risky (scams, sanctioned addresses, known bad actors) in SkunkScan's sources.",
   },
   {
     name: "Custody",
-    body: "Whether this wallet's behavior looks like a self-custodied personal wallet or an exchange-hosted (hot) wallet - based on funding patterns and activity, not a definitive on-chain fact.",
+    body: "Whether this Bitcoin address's behavior looks like a self-custodied personal wallet or an exchange-hosted (hot) wallet - based on funding patterns and activity, not a definitive on-chain fact.",
   },
   {
     name: "Transaction Risk",
-    body: "A narrower, wallet-context risk read specifically about the recent transaction activity SkunkScan analyzed, as distinct from the broader Risk score above.",
+    body: "A narrower, address-level risk read specifically about the recent transaction activity SkunkScan analyzed, as distinct from the broader Risk score above.",
   },
   {
     name: "Smart Money",
-    body: "Whether this wallet's behavior resembles patterns associated with experienced, informed investors - based on age, activity, DeFi usage, and portfolio composition. A label, not a certification.",
+    body: "Whether this Bitcoin address's behavior resembles patterns associated with experienced, informed investors - based on age, activity, DeFi usage, and portfolio composition. A label, not a certification.",
   },
   {
     name: "Strategy",
-    body: "SkunkScan's best inference of this wallet's dominant on-chain behavior pattern (for example, holding versus actively accumulating), based on wallet age and recent activity level.",
+    body: "SkunkScan's best inference of this Bitcoin address's dominant on-chain behavior pattern (for example, holding versus actively accumulating), based on address age and recent activity level.",
   },
   {
     name: "Conviction",
-    body: "How consistently this wallet's actual activity supports its inferred Strategy, versus showing conflicting signals.",
+    body: "How consistently this Bitcoin address's actual activity supports its inferred Strategy, versus showing conflicting signals.",
   },
   {
     name: "Alpha",
-    body: "Whether this wallet shows signs of unusually well-timed or well-informed positioning, drawing on risk, trust, portfolio, and DeFi signals together.",
+    body: "Whether this Bitcoin address shows signs of unusually well-timed or well-informed positioning, drawing on risk, trust, portfolio, and DeFi signals together.",
   },
   {
     name: "Investment Style",
@@ -54,11 +54,11 @@ const SCORES = [
   },
   {
     name: "Investor Skill Signal",
-    body: "How closely this wallet's behavior resembles patterns historically associated with profitable investors, based on Alpha, Conviction, Strategy, Trust, and Smart Money together. This is a structural limitation, not a data-completeness gap: SkunkScan has no historical, point-in-time price data today, so it cannot calculate real trading profit or loss - no amount of additional transaction history would change that.",
+    body: "How closely this Bitcoin address's behavior resembles patterns historically associated with profitable investors, based on Alpha, Conviction, Strategy, Trust, and Smart Money together. This is a structural limitation, not a data-completeness gap: SkunkScan has no historical, point-in-time price data today, so it cannot calculate real trading profit or loss - no amount of additional transaction history would change that.",
   },
   {
     name: "Reputation",
-    body: "An aggregate standing signal combining Trust, Risk, Smart Money, Alpha, and the Investor Skill Signal into one summary read of this wallet's overall on-chain track record.",
+    body: "An aggregate standing signal combining Trust, Risk, Smart Money, Alpha, and the Investor Skill Signal into one summary read of this Bitcoin address's overall on-chain track record.",
   },
 ];
 

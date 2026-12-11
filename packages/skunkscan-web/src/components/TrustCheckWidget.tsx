@@ -120,7 +120,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
       const body = (await response.json()) as TrustCheckCard;
 
       if (!response.ok && body.status !== "supported") {
-        setError(body.headline || "Could not check this wallet.");
+        setError(body.headline || "Could not check this Bitcoin address.");
         setCard(body);
         return;
       }
@@ -161,7 +161,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
             showChainPicker ? "Paste a wallet address" : `Paste a ${CHAIN_LABEL[chain]} address`
           }
           aria-label={`${CHAIN_LABEL[chain]} address`}
-          className="flex-1"
+          className="h-12 sm:h-11 sm:flex-1"
           inputMode="text"
           autoCapitalize="off"
           autoCorrect="off"
@@ -234,7 +234,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
                     Pattern Alert: {PATTERN_ALERT_LABEL[alert.patternId]}
                   </p>
                   <p className="mt-1 text-sm text-ink-200">
-                    This wallet matched a known scam behavior pattern (
+                    This Bitcoin address matched a known scam behavior pattern (
                     {PATTERN_ALERT_LABEL[alert.patternId]}) on{" "}
                     {formatPatternAlertDate(alert.detectedAt)}. {alert.evidenceSummary}
                   </p>

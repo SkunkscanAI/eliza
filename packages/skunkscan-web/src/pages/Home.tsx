@@ -43,7 +43,7 @@ export function Home() {
         </div>
 
         <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-ink-400">
-          Bitcoin wallets only for now.
+          Bitcoin addresses only for now.
         </p>
       </section>
 
@@ -93,7 +93,7 @@ export function Home() {
           <div className="mt-8 rounded-lg border border-signal-yellow/40 bg-signal-yellow/10 p-4 text-sm sm:p-5">
             <p className="font-semibold text-signal-yellow">No guarantees</p>
             <p className="mt-1 text-ink-200">
-              A low-risk result is not a guarantee of safety - it means no evidence of risk was
+              A green result is not a guarantee of safety - it means no evidence of risk was
               found in what SkunkScan was able to check. Always use your own judgment before
               sending or receiving funds.
             </p>

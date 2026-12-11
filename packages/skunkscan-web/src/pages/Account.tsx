@@ -65,7 +65,7 @@ function RecentSearches() {
   if (investigations.length === 0) {
     return (
       <p className="text-sm text-ink-400">
-        No searches yet - wallets you check will show up here.
+        No searches yet - Bitcoin addresses you check will show up here.
       </p>
     );
   }

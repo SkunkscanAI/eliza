@@ -74,7 +74,7 @@ export function Report() {
         }
         const body = outcome.report;
         if (body.status !== "supported") {
-          setError(body.summary || "Could not investigate this wallet.");
+          setError(body.summary || "Could not investigate this Bitcoin address.");
           return;
         }
         setReport(body);
@@ -88,11 +88,11 @@ export function Report() {
       <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
         <h1 className="text-2xl font-bold text-ink-50 sm:text-3xl">Chain not supported</h1>
         <p className="mt-4 text-base text-ink-200">
-          SkunkScan currently only supports {enabledChainsLabel()} wallets, so there's no report
+          SkunkScan currently only supports {enabledChainsLabel()} addresses, so there's no report
           to show for this address.
         </p>
         <Button asChild size="lg" className="mt-8">
-          <Link to="/check">Check a {enabledChainsLabel()} wallet</Link>
+          <Link to="/check">Check a {enabledChainsLabel()} address</Link>
         </Button>
       </div>
     );
@@ -178,12 +178,12 @@ export function Report() {
           <ReportNav showPatternAlerts={patternDetectionRan} />
         </div>
 
-        <ReportSection id="overview" title="Wallet Overview" subtitle={`${chain} · ${address}`}>
+        <ReportSection id="overview" title="Address Overview" subtitle={`${chain} · ${address}`}>
           <StatGrid
             stats={[
               { label: "Balance", value: `${balance?.nativeAmount?.toLocaleString() ?? "-"} ${balance?.nativeSymbol ?? ""}` },
               {
-                label: "Wallet age",
+                label: "Address age",
                 value: age?.classification ?? "unknown",
                 note: formatUnixDate(age?.firstKnownTransactionAt)
                   ? `First known transaction: ${formatUnixDate(age?.firstKnownTransactionAt)}`
@@ -248,7 +248,7 @@ export function Report() {
                       Pattern Alert: {alert.patternId.replace(/_/g, "-")}
                     </p>
                     <p className="mt-1 text-sm text-ink-200">
-                      This wallet matched a known scam behavior pattern (
+                      This Bitcoin address matched a known scam behavior pattern (
                       {alert.patternId.replace(/_/g, "-")}) on{" "}
                       {new Date(alert.detectedAt).toISOString().slice(0, 10)}. {alert.evidenceSummary}
                     </p>
@@ -264,7 +264,7 @@ export function Report() {
               <p className="text-sm text-ink-400">
                 No wallet-to-wallet BTC raise-and-drain pattern was found in the
                 {typeof transactionCountSample === "number" ? ` ${transactionCountSample} most recently analyzed` : " recently analyzed"}
-                {" "}transactions for this wallet. This does not cover any other scam pattern, or
+                {" "}transactions for this Bitcoin address. This does not cover any other scam pattern, or
                 activity outside that sample.
               </p>
             )}
@@ -423,7 +423,7 @@ export function Report() {
           )}
         </ReportSection>
 
-        <ReportSection id="sub-scores" title="SkunkScore" subtitle="Long-term wallet quality - a separate signal from the Recommendation above">
+        <ReportSection id="sub-scores" title="SkunkScore" subtitle="Long-term address quality - a separate signal from the Recommendation above">
           {/* Deliberately its own card, separate from the Recommendation
               banner at the top of the page - see ReportSummaryBar.tsx's
               comment for why the two were split apart. This is SkunkScore's
@@ -444,10 +444,10 @@ export function Report() {
             </div>
           </div>
           <p className="mb-6 text-sm text-ink-200 sm:text-base">
-            SkunkScore measures this wallet's overall long-term quality and reputation - trust
+            SkunkScore measures this Bitcoin address's overall long-term quality and reputation - trust
             history, smart-money behavior, and its Investor Skill Signal. It's a separate question from the
             Recommendation at the top of this report, which reflects only immediate transaction
-            risk. A wallet can be safe to transact with right now while still scoring lower here,
+            risk. A Bitcoin address can be safe to transact with right now while still scoring lower here,
             or the reverse.
           </p>
           <Link
