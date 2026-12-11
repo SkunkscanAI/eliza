@@ -22,12 +22,15 @@ const VERDICT_TONE: Record<string, string> = {
 export function ReportSummaryBar({
   headline,
   verdict,
+  screeningUnavailable = false,
   riskDisplay,
   trustDisplay,
   exposureDisplay,
 }: {
   headline: string;
   verdict: string;
+  // The sanctions list was not loaded: a low-risk headline must not be green.
+  screeningUnavailable?: boolean;
   riskDisplay?: string;
   trustDisplay?: string;
   exposureDisplay?: string;
@@ -35,7 +38,11 @@ export function ReportSummaryBar({
   return (
     <div className="sticky top-16 z-30 border-b border-ink-800 bg-ink-950/95 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className={`text-base font-semibold sm:text-lg ${VERDICT_TONE[verdict] ?? "text-ink-50"}`}>
+        <p className={`text-base font-semibold sm:text-lg ${
+            screeningUnavailable && verdict === "low_risk"
+              ? "text-signal-yellow"
+              : (VERDICT_TONE[verdict] ?? "text-ink-50")
+          }`}>
           {headline}
         </p>
         {(riskDisplay || trustDisplay || exposureDisplay) && (

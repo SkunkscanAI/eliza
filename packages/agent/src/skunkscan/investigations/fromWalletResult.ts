@@ -17,9 +17,9 @@
  * this file builds a valid, minimal InvestigationCase directly instead.
  */
 import { randomUUID } from "node:crypto";
-import { tierForVerdict } from "../analyzers/trustCheckCard";
-import type { InvestigationCase } from "./types";
+import { tierForResult } from "../analyzers/trustCheckCard";
 import type { SupportedChain, WalletInvestigationResult } from "../types";
+import type { InvestigationCase } from "./types";
 
 const CHAIN_LABEL: Record<SupportedChain, string> = {
   bitcoin: "Bitcoin",
@@ -36,7 +36,7 @@ export function buildInvestigationCaseFromWalletResult(
   address: string,
   result: WalletInvestigationResult,
 ): InvestigationCase {
-  const tier = tierForVerdict(result.executiveVerdict);
+  const tier = tierForResult(result);
   const headline = result.executiveVerdict?.headline ?? null;
   const now = new Date().toISOString();
 
@@ -62,7 +62,7 @@ export function buildInvestigationCaseFromWalletResult(
     createdBy: ownerId,
     createdAt: now,
     updatedAt: now,
-    // tierForVerdict/headline live here, not as a repurposed `status` -
+    // tier/headline live here, not as a repurposed `status` -
     // see repository.ts's own doc comment on StoredInvestigationSummary.tier.
     metadata: { tier, headline },
   };

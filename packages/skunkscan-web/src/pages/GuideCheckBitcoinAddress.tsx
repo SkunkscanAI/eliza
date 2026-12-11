@@ -43,7 +43,7 @@ export function GuideCheckBitcoinAddress() {
             </li>
             <li>
               Be extra careful if someone you only just met online is asking you to pay in
-              Bitcoin. That is the most common pattern in scams.
+              Bitcoin. That is a common pattern in scams.
             </li>
           </ul>
         </LegalSection>

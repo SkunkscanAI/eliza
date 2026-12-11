@@ -14,7 +14,7 @@ const FAQ_ITEMS = [
   {
     question: "Does a green result mean the Bitcoin address is 100% safe?",
     answer:
-      "No. A green result means we didn't find evidence of risk in what we were able to check - it's not a guarantee, and it doesn't cover assets or activity outside what's visible on-chain (funds on an exchange, a different wallet, etc.). Treat it as one real, evidence-based input, not a final verdict.",
+      "No. A green result means no US sanctions match was found - it's not a guarantee, and it doesn't cover assets or activity outside what's visible on-chain (funds on an exchange, a different wallet, etc.). Treat it as one real, evidence-based input, not a final verdict.",
   },
   {
     question: "Does checking a Bitcoin address cost anything?",

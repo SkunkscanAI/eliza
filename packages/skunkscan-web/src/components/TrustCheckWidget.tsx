@@ -207,7 +207,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
           <p className={`text-sm font-semibold ${TIER_STYLE[card.tier].text}`}>
             {card.tier === "red" && card.patternAlerts.length > 0
               ? "Warning pattern found"
-              : card.tier === "green" && card.sanctionsScreened === false
+              : card.tier !== "red" && card.sanctionsScreened === false
                 ? "Screening unavailable"
                 : TIER_STYLE[card.tier].label}
           </p>

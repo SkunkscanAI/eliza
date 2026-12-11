@@ -168,6 +168,10 @@ export function Report() {
       <ReportSummaryBar
         headline={executiveVerdict?.headline ?? "Investigation complete"}
         verdict={executiveVerdict?.verdict ?? ""}
+        screeningUnavailable={complianceScreening?.sourcesChecked?.some(
+          (source: { category: string; status: string }) =>
+            source.category === "sanctions" && source.status !== "connected",
+        )}
         riskDisplay={executiveVerdict?.riskDisplay}
         trustDisplay={executiveVerdict?.trustDisplay}
         exposureDisplay={executiveVerdict?.exposureDisplay}
