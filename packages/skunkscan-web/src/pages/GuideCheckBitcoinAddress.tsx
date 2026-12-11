@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RelatedGuides } from "../components/RelatedGuides";
 import { LegalSection } from "../components/legal/LegalSection";
 
 const LINK = "text-signal-green underline hover:text-signal-green-dark";
@@ -169,6 +170,8 @@ export function GuideCheckBitcoinAddress() {
           Check a wallet
         </Link>
       </p>
+
+      <RelatedGuides current="/guides/check-bitcoin-address-before-sending" />
 
       <div className="mt-8 space-y-2 text-sm italic text-ink-400">
         <p>

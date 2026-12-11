@@ -75,6 +75,24 @@ const PAGES = [
       "What each score in a SkunkScan report measures, in plain language. These are evidence-based estimates, not guarantees.",
   },
   {
+    path: "/guides",
+    title: "Bitcoin Safety Guides - SkunkScan",
+    description:
+      "Plain-English guides to staying safe with Bitcoin: check an address before you send, deal with scam emails, and buy and send Bitcoin safely.",
+  },
+  {
+    path: "/guides/bitcoin-email-scam-what-to-do",
+    title: "Got an Email Demanding Bitcoin? What to Do - SkunkScan",
+    description:
+      "Received a threatening email demanding Bitcoin? Learn why it is usually a bluff, what to do first, and how to check the address with SkunkScan.",
+  },
+  {
+    path: "/guides/buy-and-send-bitcoin-safely",
+    title: "How to Buy and Send Bitcoin Safely: What to Check - SkunkScan",
+    description:
+      "A plain-English checklist for buying and sending Bitcoin for the first time: avoid fake sites, protect your account, check the address, and run a free SkunkScan check.",
+  },
+  {
     path: "/guides/check-bitcoin-address-before-sending",
     title: "How to Check a Bitcoin Address Before You Send - SkunkScan",
     description:
