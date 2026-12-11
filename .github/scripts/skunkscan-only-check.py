@@ -182,6 +182,7 @@ def flows():
     expect("health", (status, data.get("database")), (200, "ok"))
     status, data, _ = api("GET", "/api/skunkscan/ready", "198.51.100.1")
     expect("ready", (status, data.get("ready")), (200, True))
+    expect("sanctions list loaded at startup", data.get("sanctionsList"), "loaded")
     expect("plugin list without a token", api("GET", "/api/skunkscan/plugins", "198.51.100.1")[0], 401)
     preflight = {"Origin": "https://skunkscan.net", "Access-Control-Request-Method": "POST"}
     status, _, response = request("OPTIONS", "/api/skunkscan/auth/login", preflight)

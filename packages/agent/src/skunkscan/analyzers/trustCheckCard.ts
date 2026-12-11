@@ -49,6 +49,12 @@ export function buildTrustCheckCard(
     trustDisplay: verdict?.trustDisplay,
     exposureDisplay: verdict?.exposureDisplay,
     scopeDisclosure: buildScopeDisclosure(result.complianceScreening?.sourcesChecked),
+    // False when the US sanctions list was not loaded: the website must then
+    // not label the result "No sanctions match".
+    sanctionsScreened: (result.complianceScreening?.sourcesChecked ?? []).some(
+      (source) =>
+        source.category === "sanctions" && source.status === "connected",
+    ),
     // Surfaced on every tier, independent of tier/verdict - a behavioral
     // pattern alert is not a list match and must never be silently folded
     // into the risk/trust/exposure verdict this card otherwise carries.
