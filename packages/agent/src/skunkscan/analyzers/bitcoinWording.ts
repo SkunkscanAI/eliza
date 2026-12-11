@@ -13,10 +13,7 @@ import type {
   WalletExecutiveVerdict,
   WalletExposureSummary,
 } from "../types";
-import {
-  describeConnectedSources,
-  getSystemSourcesChecked,
-} from "./sourceDisclosure";
+import { describeConnectedSources } from "./sourceDisclosure";
 
 const NO_SCAM_LIST = "We do not have a list of Bitcoin scam addresses.";
 export const BITCOIN_HEADLINES = {
@@ -32,6 +29,10 @@ export const BITCOIN_SUGGESTED_ACTION =
   "This is not a sign that the address is safe.";
 
 const NO_MATCH_SENTENCE = "No US sanctions match was found.";
+const NOT_SCREENED_SENTENCE =
+  "US sanctions screening was not available for this check.";
+const INTERNAL = "SkunkScan Internal Registry";
+const OFAC = "OFAC Sanctions List (SDN)";
 
 type Rewordable = {
   exposure: WalletExposureSummary;
@@ -85,41 +86,62 @@ function replaceStrings(
 export function rewordForBitcoinScope<T extends Rewordable>(
   chain: SupportedChain,
   output: T,
+  listLoadedAtStart = true,
 ): T {
   if (chain !== "bitcoin") return output;
 
-  const allSources = output.complianceScreening.sourcesChecked;
-  const sources = allSources.filter((s) => s.category !== "internal_registry");
+  const sources = output.complianceScreening.sourcesChecked
+    .filter((s) => s.category !== "internal_registry")
+    .map((s) =>
+      s.category === "sanctions" && !listLoadedAtStart
+        ? { ...s, status: "unavailable" as const }
+        : s,
+    );
   const screened = sources.some(
     (s) => s.category === "sanctions" && s.status === "connected",
   );
-  const connectedNames = (list: typeof sources) =>
-    list.filter((s) => s.status === "connected").map((s) => s.name);
-
-  const disclosed = describeConnectedSources(getSystemSourcesChecked());
+  const noMatch = screened ? NO_MATCH_SENTENCE : NOT_SCREENED_SENTENCE;
+  // The texts being replaced were written with or without OFAC, depending on
+  // whether it had loaded at that moment.
+  const claimed = [`${INTERNAL} and ${OFAC}`, INTERNAL];
   const headline = bitcoinHeadline(output, screened);
 
   // Whole sentences first: some contain the source names replaced at the end.
-  const replacements: Array<readonly [string, string]> = [
-    [
-      `No known scam, rug-pull, sanctioned, adverse-media, or suspicious exposure was identified against ${disclosed} - not a guarantee, and not a comprehensive screen.`,
-      `${NO_MATCH_SENTENCE} ${NO_SCAM_LIST}`,
-    ],
-    [
-      `No known exposure was identified against ${disclosed} - not a guarantee, and not a comprehensive screen.`,
-      `${NO_MATCH_SENTENCE} ${NO_SCAM_LIST}`,
-    ],
-    [
-      `No known exposure was identified against ${disclosed}.`,
-      NO_MATCH_SENTENCE,
-    ],
+  const replacements: Array<readonly [string, string]> = [];
+  for (const names of claimed) {
+    replacements.push(
+      [
+        `No known scam, rug-pull, sanctioned, adverse-media, or suspicious exposure was identified against ${names} - not a guarantee, and not a comprehensive screen.`,
+        `${noMatch} ${NO_SCAM_LIST}`,
+      ],
+      [
+        `No known exposure was identified against ${names} - not a guarantee, and not a comprehensive screen.`,
+        `${noMatch} ${NO_SCAM_LIST}`,
+      ],
+      [`No known exposure was identified against ${names}.`, noMatch],
+    );
+    if (!screened) {
+      replacements.push(
+        [
+          `Wallet exposure level is none, checked against ${names}.`,
+          NOT_SCREENED_SENTENCE,
+        ],
+        [
+          `This reflects only ${names}, not a guarantee.`,
+          NOT_SCREENED_SENTENCE,
+        ],
+        [` and the sources checked against ${names}`, ""],
+      );
+    }
+  }
+  replacements.push(
     [
       "No known scam, rug-pull or suspicious exposure was identified in the currently connected intelligence sources.",
-      `${NO_MATCH_SENTENCE} ${NO_SCAM_LIST}`,
+      `${noMatch} ${NO_SCAM_LIST}`,
     ],
     [
       "No known exposure match was identified in the connected exposure registry.",
-      NO_MATCH_SENTENCE,
+      noMatch,
     ],
     [
       "Exposure to known scam, rug-pull, suspicious, sanctioned, or adverse-media addresses can materially affect how the wallet should be understood.",
@@ -132,18 +154,49 @@ export function rewordForBitcoinScope<T extends Rewordable>(
     ["known exposure match(es)", "US sanctions match(es)"],
     ["Known exposure indicators reduce", "A US sanctions match reduces"],
     ["Known Exposure Indicators", "US Sanctions Match"],
-    ["No Known Exposure", "No US Sanctions Match"],
+    [
+      "No Known Exposure",
+      screened ? "No US Sanctions Match" : "US Sanctions Screening Unavailable",
+    ],
     ["Static exposure registry was checked.", "Exposure screening was run."],
     ["unlike the internal registry above, ", ""],
     // The evidence record for exposure names its source.
-    ["SkunkScan Exposure Registry", "OFAC Sanctions List (SDN)"],
+    ["SkunkScan Exposure Registry", OFAC],
     ["skunkscan-exposure-registry", "ofac-sanctions-list"],
-    [
-      connectedNames(allSources).join(", "),
-      connectedNames(sources).join(", ") || "none",
-    ],
-    [disclosed, describeConnectedSources(sources)],
-  ];
+  );
+  if (!screened) {
+    replacements.push(
+      [
+        "Sanctions status: no_match_in_connected_sources.",
+        "Sanctions status: not screened.",
+      ],
+      ["At least one screening source is connected.", NOT_SCREENED_SENTENCE],
+      [
+        "At least one compliance screening source was connected.",
+        NOT_SCREENED_SENTENCE,
+      ],
+      ["Recommendation: allow.", "Recommendation: check again later."],
+      ["The recommended action is Allow.", "Please check again later."],
+      [
+        `No compliance-related matches were identified against connected sources (${claimed[0]}).`,
+        NOT_SCREENED_SENTENCE,
+      ],
+      [
+        `No compliance-related matches were identified against connected sources (${INTERNAL}, ${OFAC}).`,
+        NOT_SCREENED_SENTENCE,
+      ],
+      [
+        `No compliance-related matches were identified against connected sources (${INTERNAL}).`,
+        NOT_SCREENED_SENTENCE,
+      ],
+    );
+  }
+  const rest = describeConnectedSources(sources);
+  replacements.push(
+    [`${INTERNAL}, ${OFAC}`, rest],
+    [claimed[0], rest],
+    [INTERNAL, rest],
+  );
 
   if (headline) {
     replacements.unshift([output.executiveVerdict.headline, headline]);
@@ -169,6 +222,9 @@ export function rewordForBitcoinScope<T extends Rewordable>(
         suspiciousStatus: notScreened(
           output.complianceScreening.suspiciousStatus,
         ),
+        sanctionsStatus: screened
+          ? output.complianceScreening.sanctionsStatus
+          : notScreened(output.complianceScreening.sanctionsStatus),
       },
       intelligenceSources: output.intelligenceSources.filter(
         (s) => s.id !== "skunkscan-exposure-registry",

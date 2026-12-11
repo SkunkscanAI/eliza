@@ -5,6 +5,10 @@ import type { SupportedChain } from "../skunkscan/types";
 import { getEnabledChains, isChainEnabled } from "../skunkscan/abuse/config";
 import { runGuardedCheck, type LimitedReply } from "../skunkscan/abuse/checkGuard";
 import { configureBudgetDb } from "../skunkscan/abuse/blockchairBudget";
+import {
+  ensureSanctionsRegistryStarted,
+  getSanctionsStartupState,
+} from "../skunkscan/exposure/sanctionsRegistry";
 import { resolveClientAddress } from "../skunkscan/auth/client-address";
 import { buildTrustCheckCard } from "../skunkscan/analyzers/trustCheckCard";
 import type { RuntimeDb } from "../skunkscan/candidates/sql";
@@ -108,8 +112,16 @@ export async function handleSkunkScanRoute(
       return true;
     }
 
+    ensureSanctionsRegistryStarted();
     const probe = await probeDatabase(helpers.runtime);
-    const decision = evaluateReadiness(probe);
+    const database = evaluateReadiness(probe);
+    // Wait for the sanctions list, but only up to its startup limit: a broken
+    // download must never block a deploy.
+    const sanctionsList = getSanctionsStartupState();
+    const waiting = database.ready && sanctionsList === "loading";
+    const decision = waiting
+      ? { ready: false, httpStatus: 503, reason: "sanctions list not loaded yet" }
+      : database;
     res.setHeader("Cache-Control", "no-store");
     helpers.json(
       res,
@@ -117,6 +129,10 @@ export async function handleSkunkScanRoute(
         ready: decision.ready,
         database: probe.status,
         databaseProvider: probe.provider,
+        sanctionsList,
+        ...(decision.ready && sanctionsList !== "loaded"
+          ? { warning: "sanctions list not loaded yet" }
+          : {}),
         ...(decision.reason ? { reason: decision.reason } : {}),
       },
       decision.httpStatus,

@@ -59,6 +59,7 @@ import {
 import { parseClampedInteger } from "@elizaos/shared/utils/number-parsing";
 import { type WebSocket, WebSocketServer } from "ws";
 import { installPlugin as installPluginDirect } from "../services/plugin-installer.ts";
+import { ensureSanctionsRegistryStarted } from "../skunkscan/exposure/sanctionsRegistry";
 import { handleSkunkScanRoute } from "./skunkscan-routes.ts";
 import {
   isSkunkScanOnlyMode,
@@ -5430,6 +5431,8 @@ export async function startApiServer(opts?: {
         );
       }
       if (!opts?.skipDeferredStartupWork) {
+        // Not awaited: a slow or failed download never delays the server.
+        ensureSanctionsRegistryStarted();
         void startDeferredStartupWork();
       }
       resolve({
