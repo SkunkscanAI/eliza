@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RelatedGuides } from "../components/RelatedGuides";
 import { LegalSection } from "../components/legal/LegalSection";
 
 const LINK = "text-signal-green underline hover:text-signal-green-dark";
@@ -78,9 +79,11 @@ export function GuideCheckBitcoinAddress() {
             <Link to="/check" className={LINK}>
               SkunkScan
             </Link>
-            . It looks at the address's public history on the Bitcoin network and explains, in
-            plain language, anything that deserves a second look. You do not need to connect a
-            wallet. 2 free checks a day, 5 with a free account.
+            . It reads the address's public history on the Bitcoin network and screens it
+            against a US sanctions list. It is free to try, and you do not need to connect a
+            wallet. SkunkScan does not have a list of Bitcoin scam addresses, so it cannot tell
+            you whether an address has been reported in a scam. 2 free checks a day, 5 with a free
+            account.
           </p>
           <p>Two things to keep in mind:</p>
           <ul className="list-disc space-y-2 pl-5">
@@ -102,10 +105,14 @@ export function GuideCheckBitcoinAddress() {
           </p>
           <p>It is important to be clear about what it can and cannot do:</p>
           <ul className="list-disc space-y-2 pl-5">
-            <li>It can help you spot signs that deserve caution before you send.</li>
             <li>
-              It cannot prove who owns an address, and it cannot promise that an address is safe.
-              A "green" result is a good sign, not a guarantee.
+              It can show you an address's public history and tell you whether it matches a US
+              sanctions list.
+            </li>
+            <li>
+              It cannot tell you whether an address has been reported in a scam, prove who owns
+              an address, or promise that an address is safe. A green "No sanctions match"
+              result means only that: no match.
             </li>
           </ul>
           <p>Use it together with the other steps, not instead of them.</p>
@@ -158,8 +165,9 @@ export function GuideCheckBitcoinAddress() {
             address for each payment.
           </p>
           <p>
-            <strong>If the result is green, can I relax?</strong> It is a good sign, but not a
-            promise. Keep following the steps above, especially for large amounts.
+            <strong>If the result is green, can I relax?</strong> No. Green only means the
+            address did not match a US sanctions list. Keep following the steps above, especially
+            for large amounts.
           </p>
         </LegalSection>
       </div>
@@ -170,12 +178,14 @@ export function GuideCheckBitcoinAddress() {
         </Link>
       </p>
 
+      <RelatedGuides current="/guides/check-bitcoin-address-before-sending" />
+
       <div className="mt-8 space-y-2 text-sm italic text-ink-400">
         <p>
           This guide is for general information and education. It is not financial or legal
           advice. SkunkScan gives evidence-based estimates, not guarantees.
         </p>
-        <p>Last updated: 10 December 2026.</p>
+        <p>Last updated: 11 December 2026.</p>
       </div>
     </section>
   );

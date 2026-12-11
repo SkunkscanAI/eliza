@@ -19,6 +19,9 @@ import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
 import { VerifyEmail } from "./pages/VerifyEmail";
 import { Account } from "./pages/Account";
+import { GuideBitcoinEmailScam } from "./pages/GuideBitcoinEmailScam";
+import { GuideBuyAndSendBitcoin } from "./pages/GuideBuyAndSendBitcoin";
+import { Guides } from "./pages/Guides";
 import { GuideCheckBitcoinAddress } from "./pages/GuideCheckBitcoinAddress";
 import { NotFound } from "./pages/NotFound";
 import { AuthProvider } from "./lib/AuthContext";
@@ -59,6 +62,9 @@ export function App() {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/account" element={<Account />} />
+              <Route path="/guides" element={<Guides />} />
+              <Route path="/guides/bitcoin-email-scam-what-to-do" element={<GuideBitcoinEmailScam />} />
+              <Route path="/guides/buy-and-send-bitcoin-safely" element={<GuideBuyAndSendBitcoin />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
