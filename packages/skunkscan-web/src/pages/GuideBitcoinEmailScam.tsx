@@ -83,9 +83,9 @@ export function GuideBitcoinEmailScam() {
 
         <LegalSection title="Run a SkunkScan check on the address">
           <p>
-            Paste the Bitcoin address from the email into <SkunkScanLink />. It looks at the
-            address's public history on the Bitcoin network and explains, in plain language,
-            anything that deserves a second look. It is free to try, and you do not need to connect
+            Paste the Bitcoin address from the email into <SkunkScanLink />. It reads the
+            address's public history on the Bitcoin network and screens it against a US
+            sanctions list. It is free to try, and you do not need to connect
             a wallet.
           </p>
           <p>Two things to keep in mind:</p>
@@ -95,9 +95,9 @@ export function GuideBitcoinEmailScam() {
               whether the email's claims are true.
             </li>
             <li>
-              Do not pay, whatever the result. A green result does not make the email genuine, and
-              it is not a promise that an address is safe. A red result does not mean you were
-              hacked.
+              Do not pay, whatever the result. Green only means the address did not match a US
+              sanctions list. SkunkScan does not have a list of Bitcoin scam addresses, so an
+              address from a scam email can easily come back green.
             </li>
           </ul>
           <p>
@@ -165,8 +165,9 @@ export function GuideBitcoinEmailScam() {
             address's public history on the Bitcoin network, not at the email or who sent it.
           </p>
           <p>
-            <strong>If a check says green, can I relax?</strong> It is a good sign, not a promise.
-            Do not pay either way.
+            <strong>If a check says green, can I relax?</strong> No. Green only means the
+            address is not on a US sanctions list. It does not mean the email is genuine. Do not
+            pay either way.
           </p>
         </LegalSection>
       </div>

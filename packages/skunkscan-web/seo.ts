@@ -96,7 +96,7 @@ const PAGES = [
     path: "/guides/check-bitcoin-address-before-sending",
     title: "How to Check a Bitcoin Address Before You Send - SkunkScan",
     description:
-      "A plain-English checklist to use before sending Bitcoin: confirm the address, spot scam warning signs, send a test, and run a free risk check.",
+      "A plain-English checklist to use before sending Bitcoin: confirm the address, avoid common scams, send a test, and run a free SkunkScan check.",
   },
 ];
 

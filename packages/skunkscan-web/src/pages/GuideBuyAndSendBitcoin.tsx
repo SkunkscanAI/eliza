@@ -101,8 +101,8 @@ export function GuideBuyAndSendBitcoin() {
             </li>
             <li>
               Run a <SkunkScanLink /> check on the address. Paste it into <SkunkScanLink />. It
-              looks at the address's public history on the Bitcoin network and explains, in plain
-              language, anything that deserves a second look. It is free to try, and you do not
+              reads the address's public history on the Bitcoin network and screens it against a
+              US sanctions list. It is free to try, and you do not
               need to connect a wallet.
             </li>
           </ol>
@@ -113,9 +113,10 @@ export function GuideBuyAndSendBitcoin() {
               payment. New does not mean bad.
             </li>
             <li>
-              A check shows what happened on the network, not who is behind it, and a green result
-              is a good sign, not a guarantee. Use it together with the other steps, not instead of
-              them.
+              A check shows what happened on the network, not who is behind it, and SkunkScan
+              does not have a list of Bitcoin scam addresses. A green result means only "no US
+              sanctions match". It is not a guarantee, so use it together with the other steps,
+              not instead of them.
             </li>
           </ul>
         </LegalSection>
@@ -165,8 +166,9 @@ export function GuideBuyAndSendBitcoin() {
             address for each payment.
           </p>
           <p>
-            <strong>If a check says green, can I relax?</strong> It is a good sign, but not a
-            promise. Keep following the steps above, especially for large amounts.
+            <strong>If the result is green, can I relax?</strong> No. Green only means the
+            address did not match a US sanctions list. Keep following the steps above, especially
+            for large amounts.
           </p>
         </LegalSection>
       </div>
