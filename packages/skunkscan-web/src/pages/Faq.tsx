@@ -29,7 +29,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you store the addresses I check?",
     answer:
-      "Not if you're logged out - a free check is shown to you and not saved to any account or history. The result is only kept in the server's memory for up to 10 minutes, so the same address isn't looked up twice, and it isn't linked to you. If you have an account, the Bitcoin addresses you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
+      "Not if you're logged out - a free check is shown to you and not saved to any account or history. The result is only kept in the server's memory for up to 10 minutes, so the same address isn't looked up twice. It is kept by address only, not next to your IP address or any account. Our blockchain data provider does receive the address when we look it up (see the Privacy Policy). If you have an account, the Bitcoin addresses you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
   },
   {
     question: "Which blockchains do you support?",
