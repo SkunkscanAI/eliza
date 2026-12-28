@@ -11,8 +11,8 @@ const PIPELINE_STEPS = [
     body: "Risk, trust, exposure, funding source, relationships, whale characteristics, and more - each one a separate, evidence-based check, not a single black-box score.",
   },
   {
-    title: "We give you a straight answer, with reasons",
-    body: "Green, yellow, or red, plus the specific evidence behind it. If something couldn't be checked, we say so - a missing signal isn't hidden as a clean result.",
+    title: "We give you a straight answer, and say what we could not check",
+    body: "A green, yellow or red result with a short explanation, and the reasons for a red one. If something couldn't be checked, we say so - a missing signal isn't hidden as a clean result.",
   },
 ];
 

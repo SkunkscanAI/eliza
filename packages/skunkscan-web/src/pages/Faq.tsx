@@ -9,7 +9,7 @@ const FAQ_ITEMS = [
   {
     question: "Why do some parts of a Bitcoin report look limited?",
     answer:
-      "Some of that is permanent, not a bug we're planning to fix. Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a real signal there. Bitcoin's known-infrastructure detection is also narrower by necessity - exchanges publish their own reserve addresses, but never their per-user deposit addresses, so we can only ever recognize the reserve wallets, not every exchange-linked address. See How It Works for the full, honest breakdown.",
+      "Some of that is permanent, not a bug we're planning to fix. Bitcoin has no tokens the way some other networks do, so the token parts of a report don't apply and are left out of the score. We can only recognize a few exchanges' main holding addresses, not the separate deposit address each customer gets, so many exchange-linked addresses show up unlabelled. And when an address sends money out, we can't always tell a payment from \"change\" returning to the sender, so we treat that part as unreliable. See How It Works for the full, honest breakdown.",
   },
   {
     question: "Does a green result mean the Bitcoin address is 100% safe?",
@@ -29,7 +29,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you store the addresses I check?",
     answer:
-      "Not if you're logged out - a free check is shown to you and not saved. If you have an account, the Bitcoin addresses you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
+      "Not if you're logged out - a free check is shown to you and not saved to any account or history. The result is only kept in the server's memory for up to 10 minutes, so the same address isn't looked up twice, and it isn't linked to you. If you have an account, the Bitcoin addresses you open in a full report while logged in are saved to your account's history (your latest 100) so you can find them again, and deleting your account removes them all. We never save Bitcoin extended public keys (xpub/ypub/zpub).  See the Privacy Policy for the full list.",
   },
   {
     question: "Which blockchains do you support?",
