@@ -13,6 +13,7 @@ import { requireBlockchainConnector } from "./chains/registry";
 // it needs the concrete class, not the generic connector returned by
 // requireBlockchainConnector().
 import { bitcoinBlockchainConnector } from "./chains/bitcoin";
+import { BITCOIN_TRANSACTION_LIST_LIMIT } from "./limits";
 import {
   getBitcoinTransactionsDetailed,
   prefetchBitcoinDashboard,
@@ -56,7 +57,7 @@ const MAX_RECENT_TOKEN_ACTIVITY_ITEMS = 10;
 // inputs/outputs (funding/relationships/exposure). Deliberately different
 // sizes - see the pagination design investigation and the comment at this
 // branch's connector.getTransactions() call.
-const TRANSACTION_LIST_LIMIT = 1000;
+const TRANSACTION_LIST_LIMIT = BITCOIN_TRANSACTION_LIST_LIMIT;
 const TRANSACTIONS_TO_PARSE_LIMIT = 100;
 
 // XRPScan's page size is fixed at 25 (see xrpscan.ts's
