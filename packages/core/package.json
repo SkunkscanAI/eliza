@@ -139,7 +139,7 @@
 		"@ai-sdk/google": "^3.0.8",
 		"@ai-sdk/openai": "^3.0.9",
 		"@ai-sdk/provider": "3.0.10",
-		"@ai-sdk/provider-utils": "4.0.26",
+		"@ai-sdk/provider-utils": "4.0.33",
 		"@bufbuild/protobuf": "^2.12.0",
 		"@elizaos/contracts": "workspace:*",
 		"@elizaos/logger": "workspace:*",
