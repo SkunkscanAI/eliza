@@ -53,6 +53,34 @@ export function GuideBitcoinEmailScam() {
           </p>
         </LegalSection>
 
+        <LegalSection title="Why does the email look like it came from my own address?">
+          <p>
+            Because the "From" line of an email can be faked, and scammers fake it on purpose. It
+            is called spoofing. Anyone can type any address in that line, so seeing your own
+            address there does not mean someone entered your account.
+          </p>
+          <p>To be sure, check three things:</p>
+          <ol className="list-decimal space-y-2 pl-5">
+            <li>
+              Look in your Sent folder. If the email is not there, it was not sent from your
+              account.
+            </li>
+            <li>
+              Check your account's recent sign-ins. Most email services show a list of recent
+              devices and places. If you see one you do not know, change your password straight
+              away.
+            </li>
+            <li>
+              Turn on two-factor login (a second code, usually sent to your phone), so a stolen
+              password alone is not enough.
+            </li>
+          </ol>
+          <p>
+            If your Sent folder is clean and you see no unknown sign-ins, the email is almost
+            certainly a mass-mailed fake.
+          </p>
+        </LegalSection>
+
         <LegalSection title="What to do right now">
           <ol className="list-decimal space-y-2 pl-5">
             <li>
@@ -79,6 +107,34 @@ export function GuideBitcoinEmailScam() {
               keep you safe.
             </li>
           </ol>
+        </LegalSection>
+
+        <LegalSection title="How to stop these emails">
+          <p>
+            You cannot stop them completely, because scammers send them to huge lists. You can make
+            them rarer:
+          </p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>
+              <strong>Mark each one as spam or phishing</strong> in your email app. This teaches
+              your spam filter.
+            </li>
+            <li>
+              <strong>Do not click links, open attachments, or reply.</strong> Even clicking
+              "unsubscribe" can confirm that your address is real.
+            </li>
+            <li>
+              <strong>Check your spam settings.</strong> Most email services have a stronger filter
+              that you can switch on.
+            </li>
+            <li>
+              <strong>Use a different password on every site,</strong> and change any password that
+              appears in the email. Old leaks are why scammers know it.
+            </li>
+            <li>
+              <strong>Be patient.</strong> These emails often arrive in waves and then stop.
+            </li>
+          </ul>
         </LegalSection>
 
         <LegalSection title="Run a SkunkScan check on the address">
@@ -179,7 +235,7 @@ export function GuideBitcoinEmailScam() {
           This guide is for general information and education. It is not financial or legal
           advice. SkunkScan gives evidence-based estimates, not guarantees.
         </p>
-        <p>Last updated: 11 December 2026.</p>
+        <p>Last updated: 28 December 2026.</p>
       </div>
     </section>
   );
