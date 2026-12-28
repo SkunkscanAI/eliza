@@ -4,7 +4,7 @@ const FAQ_ITEMS = [
   {
     question: "Why does my clean Bitcoin address show a warning?",
     answer:
-      "A warning isn't always about risk - most warnings are us disclosing a real limitation in what we could check, not a red flag about the address itself. For example, if an address's full token history couldn't be retrieved in time, we say so explicitly rather than silently treating it as \"holds nothing else.\" Read the specific warning text - it will tell you exactly what couldn't be checked, not that something is wrong.",
+      "A warning isn't always about risk - most warnings are us disclosing a real limitation in what we could check, not a red flag about the address itself. For example, when an address sends money out, we can't always tell a real payment from \"change\" going back to the sender's own wallet, so we say so instead of guessing. Read the specific warning text - it will tell you exactly what couldn't be checked, not that something is wrong.",
   },
   {
     question: "Why do some parts of a Bitcoin report look limited?",
@@ -17,9 +17,14 @@ const FAQ_ITEMS = [
       "No. A green result means no US sanctions match was found - it's not a guarantee, and it doesn't cover assets or activity outside what's visible on-chain (funds on an exchange, a different wallet, etc.). Treat it as one real, evidence-based input, not a final verdict.",
   },
   {
+    question: "What does a yellow result mean?",
+    answer:
+      "Today, yellow means we could not screen the address, usually because the US sanctions list could not be loaded at that moment. The result box says \"Screening unavailable.\" It does not mean the address is risky, and it does not mean it is safe - it means the check was not completed. Try again a little later.",
+  },
+  {
     question: "Does checking a Bitcoin address cost anything?",
     answer:
-      "The Trust Check (green/yellow/red plus the reasons why) is free, with no account required (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
+      "The Trust Check (a green, yellow or red result with a short explanation, and the reasons for a red one) is free, with no account required (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
   },
   {
     question: "Do you store the addresses I check?",
@@ -33,7 +38,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you check sanctions lists?",
     answer:
-      "Yes, partially. We self-host the US Treasury's OFAC sanctions list and check every investigated Bitcoin address against it. EU, UK, and UN sanctions lists aren't connected yet - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
+      "Yes, partially. We keep a copy of the US Treasury's OFAC sanctions list on our own server and check Bitcoin addresses against it. If the list can't be loaded, the result says \"Screening unavailable\" instead of \"No sanctions match.\" EU, UK, and UN sanctions lists aren't connected yet - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
   },
 ];
 
