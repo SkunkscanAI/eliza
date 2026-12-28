@@ -20,7 +20,7 @@ const STEPS = [
   },
   {
     title: "You get a straight answer",
-    body: "Green, yellow, or red — plus the reasons why, in plain language.",
+    body: "A green, yellow or red result with a short explanation, and the reasons for a red one.",
   },
 ];
 
