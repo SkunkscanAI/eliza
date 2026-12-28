@@ -141,6 +141,47 @@ jobs:
           get /og-image.png image/png
           get /favicon.ico image/x-icon
 
+      # The public pages must already contain their real text in the HTML the
+      # server sends (not an empty shell), and the private and unknown pages
+      # must not.
+      - name: Check the public pages contain real text and private pages stay empty
+        run: |
+          base=http://localhost:4466
+          fail() { echo "::error::$1"; exit 1; }
+          get() { curl -fsS -o body.txt "$base$1" || fail "$1 did not answer"; }
+          has() { grep -qF -- "$1" body.txt || fail "$2 is missing: $1"; }
+
+          for page in / /check /pricing /how-it-works /about /faq /contact /terms /privacy /changelog /understanding-your-report /guides /guides/check-bitcoin-address-before-sending /guides/bitcoin-email-scam-what-to-do /guides/buy-and-send-bitcoin-safely; do
+            get "$page"
+            if grep -qF '<div id="root"></div>' body.txt; then fail "$page has an empty root"; fi
+            grep -qE '<div id="root"><' body.txt || fail "$page has no text in its root"
+            grep -qE '<h1[ >]' body.txt || fail "$page has no heading in the HTML"
+            [ "$(grep -o '<script' body.txt | wc -l)" = 1 ] || fail "$page does not have exactly one script tag"
+            if grep -E '<script' body.txt | grep -vq 'src="/assets/'; then fail "$page has an inline script"; fi
+            echo "ok: $page has real text"
+          done
+
+          get /;                                                         has '>Skunk it before you trust it.</h1>' "home heading"
+          get /guides;                                                   has '>Guides: stay safe with Bitcoin</h1>' "guides heading"
+          get /guides/bitcoin-email-scam-what-to-do;                     has '>Got an email demanding Bitcoin? What to do</h1>' "scam-email guide heading"
+          get /guides/check-bitcoin-address-before-sending;              has '>How to check a Bitcoin address before you send</h1>' "check guide heading"
+          get /guides/buy-and-send-bitcoin-safely;                       has '>How to buy and send Bitcoin safely: what to check</h1>' "buy guide heading"
+          # Title and canonical are written by seo.ts and must not move.
+          get /guides/bitcoin-email-scam-what-to-do
+          has '<title>Got an Email Demanding Bitcoin? What to Do - SkunkScan</title>' "scam-email guide title"
+          has '<link rel="canonical" href="https://skunkscan.net/guides/bitcoin-email-scam-what-to-do" />' "scam-email guide canonical"
+
+          for page in /login /register /forgot-password /reset-password /verify-email /account /report/bitcoin/x /no-such-page /guides/nope /guides/a/b; do
+            get "$page"
+            has '<div id="root"></div>' "$page empty root"
+            has '<meta name="robots" content="noindex"' "$page"
+            echo "ok: $page stays an empty noindex shell"
+          done
+
+          # Build-only files must not be in the live image.
+          docker exec web test ! -e /app/dist-ssr || fail "dist-ssr is in the live image"
+          docker exec web test ! -e /app/node_modules || fail "node_modules is in the live image"
+
       - name: Container logs on failure
         if: failure()
         run: docker logs web || true
