@@ -6,7 +6,7 @@
   "description": "SkunkScan marketing site + Trust Check tool. Deployed as its own standalone Railway service (railway.json) serving dist/ via serve.ts, and separately built (with a different base path) into @elizaos/agent's shared deployment at /trust-check (see that package's server.ts) - two artifacts from this one source, see vite.config.ts.",
   "scripts": {
     "dev": "bun --bun vite",
-    "build": "bun --bun vite build",
+    "build": "bun --bun vite build && bun --bun vite build --config vite.ssr.config.ts && bun scripts/prerender.ts",
     "typecheck": "tsc --noEmit",
     "preview": "bun --bun vite preview --port 4466",
     "start": "bun run serve.ts"

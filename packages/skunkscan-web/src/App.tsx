@@ -32,9 +32,10 @@ import { AuthProvider } from "./lib/AuthContext";
 // @elizaos/agent's shared codebase is a separate, still-valid build from
 // this same source (built with the old base:"/trust-check/" config) - left
 // untouched, not something this router needs to account for anymore.
-export function App() {
+// The page itself, without a router, so the build can render it for a given
+// address (entry-server.tsx) and the browser can run it in a BrowserRouter.
+export function AppShell() {
   return (
-    <BrowserRouter>
       <AuthProvider>
         <div className="flex min-h-screen flex-col">
           <Header />
@@ -71,6 +72,13 @@ export function App() {
           <Footer />
         </div>
       </AuthProvider>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppShell />
     </BrowserRouter>
   );
 }
