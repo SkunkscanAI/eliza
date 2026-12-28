@@ -24,6 +24,12 @@ const STEPS = [
   },
 ];
 
+const HOME_GUIDES = [
+  { to: "/guides/bitcoin-email-scam-what-to-do", label: "Got an email demanding Bitcoin? What to do" },
+  { to: "/guides/check-bitcoin-address-before-sending", label: "How to check a Bitcoin address before you send" },
+  { to: "/guides/buy-and-send-bitcoin-safely", label: "How to buy and send Bitcoin safely: what to check" },
+];
+
 export function Home() {
   return (
     <div>
@@ -129,6 +135,24 @@ export function Home() {
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-2xl px-4 pb-12 sm:px-6 sm:pb-16">
+        <h2 className="text-lg font-semibold text-ink-50">Guides</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-ink-200 sm:text-base">
+          {HOME_GUIDES.map((guide) => (
+            <li key={guide.to}>
+              <Link to={guide.to} className="text-signal-green underline hover:text-signal-green-dark">
+                {guide.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm sm:text-base">
+          <Link to="/guides" className="text-signal-green underline hover:text-signal-green-dark">
+            All guides
+          </Link>
+        </p>
       </section>
     </div>
   );
