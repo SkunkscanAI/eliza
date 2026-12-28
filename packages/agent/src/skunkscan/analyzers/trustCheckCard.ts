@@ -1,8 +1,10 @@
 import type {
   WalletInvestigationResult,
   WalletTrustCheckCard,
+  WalletTrustCheckFacts,
   WalletTrustCheckTier,
 } from "../types";
+import { BITCOIN_TRANSACTION_LIST_LIMIT } from "../limits";
 import { buildScopeDisclosure } from "./sourceDisclosure";
 
 // Maps the existing 4-value executiveVerdict.verdict onto the 3-tier
@@ -49,6 +51,47 @@ export function tierForResult(
     : tier;
 }
 
+function isoDate(unixSeconds: number | null | undefined): string | undefined {
+  if (typeof unixSeconds !== "number" || !Number.isFinite(unixSeconds) || unixSeconds <= 0) {
+    return undefined;
+  }
+  const date = new Date(unixSeconds * 1000);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
+}
+
+// The facts for the free box, taken from what the check already collected.
+// Anything missing is left out.
+export function buildTrustCheckFacts(
+  result: WalletInvestigationResult,
+): WalletTrustCheckFacts | undefined {
+  if (result.chain !== "bitcoin" || result.status !== "supported") return undefined;
+
+  const facts: WalletTrustCheckFacts = {};
+
+  const balance = result.balance?.nativeAmount;
+  if (typeof balance === "number" && Number.isFinite(balance) && balance >= 0) {
+    facts.balanceBtc = balance.toFixed(8).replace(/\.?0+$/, "") || "0";
+    const usd = result.portfolio?.estimatedTotalUsdValue;
+    if (typeof usd === "number" && Number.isFinite(usd) && usd >= 0) {
+      facts.balanceUsd = Math.round(usd);
+    }
+  }
+
+  const firstSeenDate = isoDate(result.age?.firstKnownTransactionAt);
+  if (firstSeenDate) facts.firstSeenDate = firstSeenDate;
+
+  const lastActivityDate = isoDate(result.activity?.lastActiveAt);
+  if (lastActivityDate) facts.lastActivityDate = lastActivityDate;
+
+  const looked = result.transactionCountSample;
+  if (typeof looked === "number" && Number.isInteger(looked) && looked > 0) {
+    facts.transactionsLooked = looked;
+    facts.transactionReadLimit = BITCOIN_TRANSACTION_LIST_LIMIT;
+  }
+
+  return Object.keys(facts).length > 0 ? facts : undefined;
+}
+
 // Pure response-shaping over an already-computed WalletInvestigationResult -
 // no new pipeline stage, no new external calls. investigateWallet() already
 // computes executiveVerdict for every successful investigation; this just
@@ -65,6 +108,7 @@ export function buildTrustCheckCard(
     status: result.status,
     tier,
     headline: verdict?.headline ?? result.summary,
+    facts: buildTrustCheckFacts(result),
     reasons: tier === "red" ? (verdict?.why ?? []) : [],
     riskDisplay: verdict?.riskDisplay,
     trustDisplay: verdict?.trustDisplay,

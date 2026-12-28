@@ -985,12 +985,30 @@ export type WalletExecutiveVerdict = {
 // never gated. See analyzers/trustCheckCard.ts.
 export type WalletTrustCheckTier = "green" | "yellow" | "red";
 
+// Plain facts shown in the free result box. Each one is left out when the
+// data behind it is missing - never a zero or a guess in its place.
+export type WalletTrustCheckFacts = {
+  // Native balance, e.g. "0.12345678" (BTC).
+  balanceBtc?: string;
+  // Rounded to whole US dollars, at the market price used for this check.
+  balanceUsd?: number;
+  // YYYY-MM-DD (UTC).
+  firstSeenDate?: string;
+  lastActivityDate?: string;
+  // How many of the latest transactions were looked at, and the most a check
+  // ever reads.
+  transactionsLooked?: number;
+  transactionReadLimit?: number;
+};
+
 export type WalletTrustCheckCard = {
   chain: SupportedChain;
   address: string;
   status: WalletInvestigationStatus;
   tier: WalletTrustCheckTier | null;
   headline: string;
+  // Bitcoin only; absent for other chains.
+  facts?: WalletTrustCheckFacts;
   // Populated only when tier is "red" - see the file header comment above.
   reasons: string[];
   riskDisplay?: string;

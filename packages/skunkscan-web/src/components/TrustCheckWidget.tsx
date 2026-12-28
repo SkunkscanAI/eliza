@@ -29,16 +29,24 @@ type TrustCheckPatternAlert = {
   reviewStatus: "pending" | "accepted" | "rejected";
 };
 
+// Plain facts the backend already collected. Each is missing when unavailable.
+type TrustCheckFacts = {
+  balanceBtc?: string;
+  balanceUsd?: number;
+  firstSeenDate?: string;
+  lastActivityDate?: string;
+  transactionsLooked?: number;
+  transactionReadLimit?: number;
+};
+
 type TrustCheckCard = {
   chain: SupportedChain;
   address: string;
   status: "supported" | "unsupported_chain" | "invalid_address" | "error";
   tier: TrustCheckTier | null;
   headline: string;
+  facts?: TrustCheckFacts;
   reasons: string[];
-  riskDisplay?: string;
-  trustDisplay?: string;
-  exposureDisplay?: string;
   scopeDisclosure: string;
   // Optional: an older backend does not send it.
   sanctionsScreened?: boolean;
@@ -283,27 +291,41 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
             </div>
           )}
 
-          {(card.riskDisplay || card.trustDisplay || card.exposureDisplay) && (
-            <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 text-sm text-ink-200 sm:grid-cols-3">
-              {card.riskDisplay && (
-                <div className="flex justify-between sm:block">
-                  <dt className="text-ink-400">Risk</dt>
-                  <dd>{card.riskDisplay}</dd>
-                </div>
-              )}
-              {card.trustDisplay && (
-                <div className="flex justify-between sm:block">
-                  <dt className="text-ink-400">Trust</dt>
-                  <dd>{card.trustDisplay}</dd>
-                </div>
-              )}
-              {card.exposureDisplay && (
-                <div className="flex justify-between sm:block">
-                  <dt className="text-ink-400">Exposure</dt>
-                  <dd>{card.exposureDisplay}</dd>
-                </div>
-              )}
-            </dl>
+          {card.facts && (
+            <div className="mt-4 text-sm text-ink-200">
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-3">
+                {card.facts.balanceBtc !== undefined && (
+                  <div className="flex justify-between gap-4 sm:block">
+                    <dt className="text-ink-400">Balance</dt>
+                    <dd>
+                      {card.facts.balanceBtc} BTC
+                      {card.facts.balanceUsd !== undefined &&
+                        ` (about $${card.facts.balanceUsd.toLocaleString("en-US")})`}
+                    </dd>
+                  </div>
+                )}
+                {card.facts.firstSeenDate && (
+                  <div className="flex justify-between gap-4 sm:block">
+                    <dt className="text-ink-400">First seen</dt>
+                    <dd>{card.facts.firstSeenDate}</dd>
+                  </div>
+                )}
+                {card.facts.lastActivityDate && (
+                  <div className="flex justify-between gap-4 sm:block">
+                    <dt className="text-ink-400">Last activity</dt>
+                    <dd>{card.facts.lastActivityDate}</dd>
+                  </div>
+                )}
+              </dl>
+              {card.facts.transactionsLooked !== undefined &&
+                card.facts.transactionReadLimit !== undefined && (
+                  <p className="mt-2 text-xs text-ink-400">
+                    Looked at the latest {card.facts.transactionsLooked.toLocaleString("en-US")}{" "}
+                    {card.facts.transactionsLooked === 1 ? "transaction" : "transactions"} (we read at
+                    most {card.facts.transactionReadLimit.toLocaleString("en-US")}).
+                  </p>
+                )}
+            </div>
           )}
 
           {/* Genuinely unlocked right now (no accounts/entitlements exist
