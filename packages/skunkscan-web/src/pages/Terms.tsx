@@ -1,6 +1,6 @@
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "11 December 2026";
+const LAST_UPDATED = "28 December 2026";
 
 // An individual trading under the product name - not a registered company.
 const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
@@ -30,7 +30,7 @@ export function Terms() {
           <p>
             SkunkScan is a Bitcoin address risk-check tool. You paste a public Bitcoin address, and
             SkunkScan analyzes real on-chain data to return a risk summary - a free Trust Check
-            (green/yellow/red plus reasons), and a more detailed full investigation report.
+            (a green, yellow or red result with a short explanation), and a more detailed full investigation report.
           </p>
           <p>
             You don't need an account, a connected wallet or any personal information to use the
@@ -67,7 +67,7 @@ export function Terms() {
 
         <LegalSection title="5. Free and paid tiers">
           <p>
-            The Trust Check (green/yellow/red verdict with reasons) is free, with no account
+            The Trust Check (green/yellow/red result with a short explanation) is free, with no account
             required, and is intended to stay free, but we may change this. To control costs and abuse, wallet checks (Trust Checks and full reports together) are limited: at present 2 a day from your network without an account and 5 a day with a free account, with further per-minute and service-wide limits. When the service-wide daily limit is reached, new checks pause until the next day. We may change these limits.
           </p>
           <p>
