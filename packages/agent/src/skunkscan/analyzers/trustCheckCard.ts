@@ -5,6 +5,7 @@ import type {
   WalletTrustCheckTier,
 } from "../types";
 import { BITCOIN_TRANSACTION_LIST_LIMIT } from "../limits";
+import { buildBitcoinReasons } from "./trustCheckReasons";
 import { buildScopeDisclosure } from "./sourceDisclosure";
 
 // Maps the existing 4-value executiveVerdict.verdict onto the 3-tier
@@ -109,7 +110,14 @@ export function buildTrustCheckCard(
     tier,
     headline: verdict?.headline ?? result.summary,
     facts: buildTrustCheckFacts(result),
-    reasons: tier === "red" ? (verdict?.why ?? []) : [],
+    // Bitcoin lists only real findings (see trustCheckReasons.ts); the formula
+    // lines in `verdict.why` stay for the other chains and the full report.
+    reasons:
+      tier !== "red"
+        ? []
+        : result.chain === "bitcoin"
+          ? buildBitcoinReasons(result)
+          : (verdict?.why ?? []),
     riskDisplay: verdict?.riskDisplay,
     trustDisplay: verdict?.trustDisplay,
     exposureDisplay: verdict?.exposureDisplay,
