@@ -87,6 +87,48 @@ const TIER_STYLE: Record<TrustCheckTier, { label: string; border: string; bg: st
   },
 };
 
+function leadsWithFacts(card: TrustCheckCard): boolean {
+  return card.tier !== "red" && card.facts !== undefined;
+}
+
+// The facts as the main content of a green or yellow box.
+function LeadingFacts({ facts }: { facts: TrustCheckFacts }) {
+  return (
+    <div className="mt-3">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
+        {facts.balanceBtc !== undefined && (
+          <div>
+            <dt className="text-sm text-ink-400">Balance</dt>
+            <dd className="break-words text-xl font-semibold text-ink-50">{facts.balanceBtc} BTC</dd>
+            {facts.balanceUsd !== undefined && (
+              <dd className="text-sm text-ink-200">about ${facts.balanceUsd.toLocaleString("en-US")}</dd>
+            )}
+          </div>
+        )}
+        {facts.firstSeenDate && (
+          <div>
+            <dt className="text-sm text-ink-400">First seen</dt>
+            <dd className="text-xl font-semibold text-ink-50">{facts.firstSeenDate}</dd>
+          </div>
+        )}
+        {facts.lastActivityDate && (
+          <div>
+            <dt className="text-sm text-ink-400">Last activity</dt>
+            <dd className="text-xl font-semibold text-ink-50">{facts.lastActivityDate}</dd>
+          </div>
+        )}
+      </dl>
+      {facts.transactionsLooked !== undefined && facts.transactionReadLimit !== undefined && (
+        <p className="mt-3 text-sm text-ink-200">
+          Looked at the latest {facts.transactionsLooked.toLocaleString("en-US")}{" "}
+          {facts.transactionsLooked === 1 ? "transaction" : "transactions"} (we read at most{" "}
+          {facts.transactionReadLimit.toLocaleString("en-US")}).
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
   const [chain, setChain] = useState<SupportedChain>(ENABLED_CHAINS[0]);
   // With exactly one enabled chain there's nothing to choose - the dropdown
@@ -219,14 +261,21 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
                 ? "Screening unavailable"
                 : TIER_STYLE[card.tier].label}
           </p>
-          <h3 className="mt-1 text-lg font-semibold text-ink-50 sm:text-xl">{card.headline}</h3>
+          {/* Red leads with the headline. Green and yellow lead with the facts
+              (what was looked at), and say the sanctions result in one line
+              below them - unless there are no facts to lead with. */}
+          {!leadsWithFacts(card) && (
+            <>
+              <h3 className="mt-1 text-lg font-semibold text-ink-50 sm:text-xl">{card.headline}</h3>
 
-          {/* Shown on every tier, not just red - a green/yellow result is
-              only ever "clean against what we checked," never a broader
-              guarantee, and that has to be said in the same breath as the
-              headline above, not buried in a separate limitations section. */}
-          {card.scopeDisclosure && (
-            <p className="mt-1 text-xs text-ink-400">{card.scopeDisclosure}</p>
+              {/* Shown on every tier, not just red - a green/yellow result is
+                  only ever "clean against what we checked," never a broader
+                  guarantee, and that has to be said in the same breath as the
+                  headline above, not buried in a separate limitations section. */}
+              {card.scopeDisclosure && (
+                <p className="mt-1 text-xs text-ink-400">{card.scopeDisclosure}</p>
+              )}
+            </>
           )}
 
           {/* Deliberately NOT styled with the green/yellow/red tier colors
@@ -291,7 +340,19 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
             </div>
           )}
 
-          {card.facts && (
+          {card.facts && leadsWithFacts(card) && (
+            <>
+              <LeadingFacts facts={card.facts} />
+              {/* The sanctions result and its limits, in the same words as
+                  before: never a guarantee, no scam-address list, and plainly
+                  "not screened" when the list could not be used. */}
+              <p className="mt-4 border-t border-ink-700 pt-3 text-sm text-ink-200">
+                {card.headline} {card.scopeDisclosure}
+              </p>
+            </>
+          )}
+
+          {card.facts && !leadsWithFacts(card) && (
             <div className="mt-4 text-sm text-ink-200">
               <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-3">
                 {card.facts.balanceBtc !== undefined && (

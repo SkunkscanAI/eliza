@@ -39,7 +39,7 @@ export function Home() {
             Skunk it before you trust it.
           </h1>
           <p className="mt-4 text-base text-ink-200 sm:text-lg">
-            Paste a Bitcoin address and get a free, plain-language risk check before you send
+            Paste a Bitcoin address to see its public history and a US sanctions screen, free, before you send
             Bitcoin to it — or receive Bitcoin from it. No wallet connection needed. 2 free checks a day, 5 with a free account.
           </p>
         </div>
