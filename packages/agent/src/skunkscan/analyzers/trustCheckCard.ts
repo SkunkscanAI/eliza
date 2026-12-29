@@ -5,7 +5,7 @@ import type {
   WalletTrustCheckTier,
 } from "../types";
 import { BITCOIN_TRANSACTION_LIST_LIMIT } from "../limits";
-import { BITCOIN_HEADLINES, LISTED_SENDER_NOTE } from "./bitcoinWording";
+import { LISTED_SENDER_NOTE, NO_SCAM_LIST } from "./bitcoinWording";
 import { buildBitcoinReasons } from "./trustCheckReasons";
 import { buildScopeDisclosure } from "./sourceDisclosure";
 
@@ -94,6 +94,40 @@ export function buildTrustCheckFacts(
   return Object.keys(facts).length > 0 ? facts : undefined;
 }
 
+// True when a listed address sent funds to this one and nothing made the
+// result red.
+function hasListedSender(
+  result: WalletInvestigationResult,
+  tier: WalletTrustCheckTier | null,
+): boolean {
+  return (
+    result.chain === "bitcoin" &&
+    tier !== "red" &&
+    (result.exposure?.matches ?? []).some(
+      (match) =>
+        match.category === "sanctioned" &&
+        !match.contributesToScore &&
+        match.direction === "incoming",
+    )
+  );
+}
+
+// A yellow Bitcoin box names what was found where there is something to name,
+// and always says that there is no scam-address list. The full report keeps the
+// verdict's own headline.
+function cardHeadline(
+  result: WalletInvestigationResult,
+  tier: WalletTrustCheckTier | null,
+  listedSender: boolean,
+): string {
+  const headline = result.executiveVerdict?.headline ?? result.summary;
+  if (result.chain !== "bitcoin" || tier !== "yellow") return headline;
+  if (listedSender) return `${LISTED_SENDER_NOTE} ${NO_SCAM_LIST}`;
+  return headline.includes(NO_SCAM_LIST)
+    ? headline
+    : `${headline.replace(/\.$/, "")}. ${NO_SCAM_LIST}`;
+}
+
 // Pure response-shaping over an already-computed WalletInvestigationResult -
 // no new pipeline stage, no new external calls. investigateWallet() already
 // computes executiveVerdict for every successful investigation; this just
@@ -103,17 +137,16 @@ export function buildTrustCheckCard(
 ): WalletTrustCheckCard {
   const verdict = result.executiveVerdict;
   const tier = tierForResult(result);
+  const listedSender = hasListedSender(result, tier);
 
   return {
     chain: result.chain,
     address: result.address,
     status: result.status,
     tier,
-    headline: verdict?.headline ?? result.summary,
+    headline: cardHeadline(result, tier, listedSender),
     facts: buildTrustCheckFacts(result),
-    ...(tier === "green" && verdict?.headline === BITCOIN_HEADLINES.listedSenderOnly
-      ? { listedSenderNote: LISTED_SENDER_NOTE }
-      : {}),
+    ...(listedSender ? { listedSenderNote: LISTED_SENDER_NOTE } : {}),
     // Bitcoin lists only real findings (see trustCheckReasons.ts); the formula
     // lines in `verdict.why` stay for the other chains and the full report.
     reasons:
