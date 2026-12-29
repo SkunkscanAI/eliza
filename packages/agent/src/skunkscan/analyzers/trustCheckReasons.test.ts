@@ -19,9 +19,15 @@ import { resetDashboardMemoForTests, resetMarketPriceCacheForTests } from "../bl
 import {
   ensureSanctionsRegistryStarted,
   lookupSanctionsRegistry,
+  resetSanctionsRegistryForTests,
 } from "../exposure/sanctionsRegistry";
 import type { WalletInvestigationResult } from "../types";
 import { investigateWallet } from "../wallet";
+import {
+  BITCOIN_HEADLINES,
+  LISTED_SENDER_NOTE,
+  rewordForBitcoinScope,
+} from "./bitcoinWording";
 import { buildTrustCheckCard } from "./trustCheckCard";
 import { buildBitcoinReasons } from "./trustCheckReasons";
 
@@ -156,6 +162,54 @@ describe("free box reasons - other cases", () => {
       },
     ] as never;
     expect(buildBitcoinReasons({ ...result, exposure: { ...result.exposure!, matches } })).toEqual([]);
+  });
+
+  it("a listed address that only sent money in: green, with the note", async () => {
+    // In the fixture this address only ever sends funds to the checked one.
+    const sender = "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy";
+    vi.stubGlobal(
+      "fetch",
+      createFakeBlockchair([{ address: ADDRESS, total: 12, firstSenders: [UNLABELLED_SENDER] }], {
+        sanctioned: [sender],
+      }).fetch,
+    );
+    resetSanctionsRegistryForTests();
+    ensureSanctionsRegistryStarted();
+    await vi.waitFor(() => expect(lookupSanctionsRegistry("bitcoin", sender)).toBeTruthy());
+    resetDashboardMemoForTests();
+    // This fixture wallet's activity alone would make it yellow, so the verdict
+    // is set to low_risk; the sanctions match itself is the real one.
+    const found = await investigateWallet("bitcoin", ADDRESS, {});
+    expect(found.exposure?.matches).toMatchObject([
+      { category: "sanctioned", direction: "incoming", contributesToScore: false },
+    ]);
+    const card = buildTrustCheckCard(
+      rewordForBitcoinScope("bitcoin", {
+        ...found,
+        executiveVerdict: { ...found.executiveVerdict!, verdict: "low_risk" },
+      } as never),
+    );
+    expect(card.tier).toBe("green");
+    expect(card.listedSenderNote).toBe(LISTED_SENDER_NOTE);
+    expect(card.headline).toBe(BITCOIN_HEADLINES.listedSenderOnly);
+    expect(card.headline.startsWith(`${LISTED_SENDER_NOTE} `)).toBe(true);
+    expect(card.reasons).toEqual([]);
+    expect(card.listedSenderNote).not.toMatch(/safe|good|trusted|risky|scam/i);
+  });
+
+  it("the note is absent on an ordinary green result and on a red one", async () => {
+    const green = await greenResult();
+    green.executiveVerdict = {
+      ...green.executiveVerdict!,
+      verdict: "low_risk",
+      headline: BITCOIN_HEADLINES.noMatch,
+    };
+    expect(buildTrustCheckCard(green)).not.toHaveProperty("listedSenderNote");
+    const red = {
+      ...green,
+      executiveVerdict: { ...green.executiveVerdict!, verdict: "high_risk" as const },
+    };
+    expect(buildTrustCheckCard(red)).not.toHaveProperty("listedSenderNote");
   });
 
   it("other chains keep their reasons from the verdict", async () => {

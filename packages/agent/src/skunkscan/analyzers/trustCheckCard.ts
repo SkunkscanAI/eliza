@@ -5,6 +5,7 @@ import type {
   WalletTrustCheckTier,
 } from "../types";
 import { BITCOIN_TRANSACTION_LIST_LIMIT } from "../limits";
+import { BITCOIN_HEADLINES, LISTED_SENDER_NOTE } from "./bitcoinWording";
 import { buildBitcoinReasons } from "./trustCheckReasons";
 import { buildScopeDisclosure } from "./sourceDisclosure";
 
@@ -110,6 +111,9 @@ export function buildTrustCheckCard(
     tier,
     headline: verdict?.headline ?? result.summary,
     facts: buildTrustCheckFacts(result),
+    ...(tier === "green" && verdict?.headline === BITCOIN_HEADLINES.listedSenderOnly
+      ? { listedSenderNote: LISTED_SENDER_NOTE }
+      : {}),
     // Bitcoin lists only real findings (see trustCheckReasons.ts); the formula
     // lines in `verdict.why` stay for the other chains and the full report.
     reasons:

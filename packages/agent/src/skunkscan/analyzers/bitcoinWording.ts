@@ -16,12 +16,16 @@ import type {
 import { describeConnectedSources } from "./sourceDisclosure";
 
 const NO_SCAM_LIST = "We do not have a list of Bitcoin scam addresses.";
+// Also sent by itself as the card's listedSenderNote, so the free box can show
+// it clearly.
+export const LISTED_SENDER_NOTE =
+  "An address on the US sanctions list sent funds to this address. This does not count against it.";
 export const BITCOIN_HEADLINES = {
   noMatch: `No US sanctions match found. ${NO_SCAM_LIST}`,
   unavailable: `US sanctions screening was not available for this check. ${NO_SCAM_LIST}`,
   // A listed address only sent funds here: it does not count against the
   // address, but "no match" would be false.
-  listedSenderOnly: `An address on the US sanctions list sent funds to this address. This does not count against it. ${NO_SCAM_LIST}`,
+  listedSenderOnly: `${LISTED_SENDER_NOTE} ${NO_SCAM_LIST}`,
   match:
     "US sanctions match: this address, or one it dealt with, is on the US sanctions list.",
 };
