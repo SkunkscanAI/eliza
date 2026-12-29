@@ -1009,6 +1009,9 @@ export type WalletTrustCheckCard = {
   headline: string;
   // Bitcoin only; absent for other chains.
   facts?: WalletTrustCheckFacts;
+  // Set only when the result is green although a listed address sent funds to
+  // this one. The same sentence begins the headline.
+  listedSenderNote?: string;
   // Populated only when tier is "red" - see the file header comment above.
   reasons: string[];
   riskDisplay?: string;

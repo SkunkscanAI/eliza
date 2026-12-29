@@ -46,6 +46,8 @@ type TrustCheckCard = {
   tier: TrustCheckTier | null;
   headline: string;
   facts?: TrustCheckFacts;
+  // Green only: a listed address sent funds here. Also begins the headline.
+  listedSenderNote?: string;
   reasons: string[];
   scopeDisclosure: string;
   // Optional: an older backend does not send it.
@@ -87,6 +89,13 @@ const TIER_STYLE: Record<TrustCheckTier, { label: string; border: string; bg: st
   },
 };
 
+function transactionsCaption(looked: number, limit: number): string {
+  const count = looked.toLocaleString("en-US");
+  if (looked >= limit) return `Looked at the latest ${count} transactions, the most we read.`;
+  const noun = looked === 1 ? "transaction" : "transactions";
+  return `Looked at the latest ${count} ${noun} (we read at most ${limit.toLocaleString("en-US")}).`;
+}
+
 function leadsWithFacts(card: TrustCheckCard): boolean {
   return card.tier !== "red" && card.facts !== undefined;
 }
@@ -120,9 +129,7 @@ function LeadingFacts({ facts }: { facts: TrustCheckFacts }) {
       </dl>
       {facts.transactionsLooked !== undefined && facts.transactionReadLimit !== undefined && (
         <p className="mt-3 text-sm text-ink-200">
-          Looked at the latest {facts.transactionsLooked.toLocaleString("en-US")}{" "}
-          {facts.transactionsLooked === 1 ? "transaction" : "transactions"} (we read at most{" "}
-          {facts.transactionReadLimit.toLocaleString("en-US")}).
+          {transactionsCaption(facts.transactionsLooked, facts.transactionReadLimit)}
         </p>
       )}
     </div>
@@ -342,12 +349,19 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
 
           {card.facts && leadsWithFacts(card) && (
             <>
+              {card.listedSenderNote && (
+                <p className="mt-2 text-base text-ink-50">{card.listedSenderNote}</p>
+              )}
               <LeadingFacts facts={card.facts} />
               {/* The sanctions result and its limits, in the same words as
                   before: never a guarantee, no scam-address list, and plainly
                   "not screened" when the list could not be used. */}
               <p className="mt-4 border-t border-ink-700 pt-3 text-sm text-ink-200">
-                {card.headline} {card.scopeDisclosure}
+                {/* The note is already shown above, so it is not said twice. */}
+                {card.listedSenderNote
+                  ? card.headline.replace(card.listedSenderNote, "").trim()
+                  : card.headline}{" "}
+                {card.scopeDisclosure}
               </p>
             </>
           )}
@@ -381,9 +395,10 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
               {card.facts.transactionsLooked !== undefined &&
                 card.facts.transactionReadLimit !== undefined && (
                   <p className="mt-2 text-xs text-ink-400">
-                    Looked at the latest {card.facts.transactionsLooked.toLocaleString("en-US")}{" "}
-                    {card.facts.transactionsLooked === 1 ? "transaction" : "transactions"} (we read at
-                    most {card.facts.transactionReadLimit.toLocaleString("en-US")}).
+                    {transactionsCaption(
+                      card.facts.transactionsLooked,
+                      card.facts.transactionReadLimit,
+                    )}
                   </p>
                 )}
             </div>

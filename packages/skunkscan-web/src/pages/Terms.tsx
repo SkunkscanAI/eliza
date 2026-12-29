@@ -1,6 +1,6 @@
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "28 December 2026";
+const LAST_UPDATED = "29 December 2026";
 
 // An individual trading under the product name - not a registered company.
 const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
@@ -28,8 +28,8 @@ export function Terms() {
 
         <LegalSection title="2. What SkunkScan is">
           <p>
-            SkunkScan is a Bitcoin address risk-check tool. You paste a public Bitcoin address, and
-            SkunkScan analyzes real on-chain data to return a risk summary - a free Trust Check
+            SkunkScan is a tool for checking a Bitcoin address. You paste a public Bitcoin address, and
+            SkunkScan reads real on-chain data to show public history facts and screen it against a US sanctions list - a free Trust Check
             (a green, yellow or red result with a short explanation), and a more detailed full investigation report.
           </p>
           <p>
