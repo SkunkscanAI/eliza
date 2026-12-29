@@ -46,7 +46,7 @@ type TrustCheckCard = {
   tier: TrustCheckTier | null;
   headline: string;
   facts?: TrustCheckFacts;
-  // Green only: a listed address sent funds here. Also begins the headline.
+  // A listed address sent funds here (never on red). Also begins the headline.
   listedSenderNote?: string;
   reasons: string[];
   scopeDisclosure: string;
@@ -266,7 +266,9 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
               ? "Warning pattern found"
               : card.tier !== "red" && card.sanctionsScreened === false
                 ? "Screening unavailable"
-                : TIER_STYLE[card.tier].label}
+                : card.tier === "yellow" && card.listedSenderNote
+                  ? "Received funds from a listed address"
+                  : TIER_STYLE[card.tier].label}
           </p>
           {/* Red leads with the headline. Green and yellow lead with the facts
               (what was looked at), and say the sanctions result in one line

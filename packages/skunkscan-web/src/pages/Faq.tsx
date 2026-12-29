@@ -19,7 +19,7 @@ const FAQ_ITEMS = [
   {
     question: "What does a yellow result mean?",
     answer:
-      "Today, yellow means we could not screen the address, usually because the US sanctions list could not be loaded at that moment. The result box says \"Screening unavailable.\" It does not mean the address is risky, and it does not mean it is safe - it means the check was not completed. Try again a little later.",
+      "For a Bitcoin address, a yellow result has one of two causes, and the result box says which. The first: an address on the US sanctions list sent funds to it. That is a link to a sanctioned address, not a finding that the address itself is listed. The second: we could not screen the address, usually because the US sanctions list could not be loaded at that moment. The box then says \"Screening unavailable\" - try again a little later. Neither one is a guarantee of safety, and we do not have a list of Bitcoin scam addresses.",
   },
   {
     question: "Does checking a Bitcoin address cost anything?",
