@@ -24,8 +24,8 @@ const CHAIN_COVERAGE = [
     chain: "Bitcoin",
     notes: [
       "Balance, first and last activity, and recent transactions. We read at most the latest 1,000 and list the 25 newest. HD wallets (xpub/ypub/zpub) work too.",
-      "Known-infrastructure detection is deliberately narrower here: it covers a small number of independently-verified exchange reserve wallets only (currently Binance and Bitfinex). It structurally cannot cover exchanges' per-user deposit addresses, since those are unique per customer and never published - an unrecognized exchange deposit will show as an unknown counterparty, not as known infrastructure.",
-      "For HD wallets, address coverage is whatever the gap-limit scan found - addresses outside that scan window aren't included.",
+      "We can recognise only a few exchanges' main holding addresses (Binance and Bitfinex), not the separate deposit address each customer gets. So many exchange-linked addresses appear with no label.",
+      "An extended public key (xpub, ypub or zpub) is a code that covers many addresses of one wallet. We look only at the addresses our data provider, Blockchair, found in its scan, so some may be missing.",
     ],
   },
 ];
