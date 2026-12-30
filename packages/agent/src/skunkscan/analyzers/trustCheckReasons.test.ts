@@ -196,8 +196,8 @@ describe("free box reasons - other cases", () => {
     expect(card.headline).toBe(`${LISTED_SENDER_NOTE} ${NO_SCAM_LIST}`);
     expect(card.scopeDisclosure).toContain("not a guarantee of safety");
     expect(card.reasons).toEqual([]);
-    // The full report's headline is not changed.
-    expect(found.executiveVerdict?.headline).toBe("Manual review recommended");
+    // The full report says the same thing.
+    expect(found.executiveVerdict?.headline).toBe("Received funds from a listed address");
     expect(card.listedSenderNote).not.toMatch(/safe|good|trusted|risky|scam|does not count/i);
   });
 

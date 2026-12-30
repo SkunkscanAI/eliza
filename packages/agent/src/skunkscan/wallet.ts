@@ -1,3 +1,4 @@
+import { finishBitcoinReport } from "./analyzers/bitcoinReport";
 import {
   getSolanaParsedTransactions,
 } from "./helius";
@@ -13,7 +14,7 @@ import { requireBlockchainConnector } from "./chains/registry";
 // it needs the concrete class, not the generic connector returned by
 // requireBlockchainConnector().
 import { bitcoinBlockchainConnector } from "./chains/bitcoin";
-import { BITCOIN_TRANSACTION_LIST_LIMIT } from "./limits";
+import { BITCOIN_TRANSACTION_LIST_LIMIT, BITCOIN_TRANSACTION_DETAIL_LIMIT } from "./limits";
 import {
   getBitcoinTransactionsDetailed,
   prefetchBitcoinDashboard,
@@ -58,7 +59,7 @@ const MAX_RECENT_TOKEN_ACTIVITY_ITEMS = 10;
 // sizes - see the pagination design investigation and the comment at this
 // branch's connector.getTransactions() call.
 const TRANSACTION_LIST_LIMIT = BITCOIN_TRANSACTION_LIST_LIMIT;
-const TRANSACTIONS_TO_PARSE_LIMIT = 100;
+const TRANSACTIONS_TO_PARSE_LIMIT = BITCOIN_TRANSACTION_DETAIL_LIMIT;
 
 // XRPScan's page size is fixed at 25 (see xrpscan.ts's
 // getXrplRecentAccountTransactions) - this matches Ethereum's own 100-
@@ -213,7 +214,10 @@ export async function investigateWallet(
 ): Promise<WalletInvestigationResult> {
   const result = await investigateWalletWithTimeout(chain, address, options);
 
-  return { ...result, patternDetectionRan: isPatternDetectionEnabled(chain) };
+  return finishBitcoinReport({
+    ...result,
+    patternDetectionRan: isPatternDetectionEnabled(chain),
+  });
 }
 
 async function investigateWalletWithTimeout(
