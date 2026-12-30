@@ -289,7 +289,7 @@ export function ReportView({
           <ReportSection
             id="pattern-alerts"
             title="Pattern Alert"
-            subtitle="Wallet-to-wallet BTC raise-and-drain detection only, within the recently analyzed transaction sample - does not cover any other scam pattern"
+            subtitle="Wallet-to-wallet BTC raise-and-drain detection only, within the recently analyzed transaction sample - no other pattern is checked"
           >
             {patternAlerts && patternAlerts.length > 0 ? (
               <div className="space-y-3">
@@ -312,7 +312,7 @@ export function ReportView({
                       {new Date(alert.detectedAt).toISOString().slice(0, 10)}: {alert.evidenceSummary}
                     </p>
                     <p className="mt-2 text-xs text-ink-400">
-                      This is a behavioral observation, not a confirmed scam designation - and it only
+                      This is an observation about behaviour only - and it only
                       covers the raise-and-drain pattern, not token dumps, liquidity-pool removals, or
                       activity outside the recently analyzed transaction sample.
                     </p>
@@ -323,8 +323,8 @@ export function ReportView({
               <p className="text-sm text-ink-400">
                 No wallet-to-wallet BTC raise-and-drain pattern was found in the
                 {typeof transactionCountSample === "number" ? ` ${transactionCountSample} most recently analyzed` : " recently analyzed"}
-                {" "}transactions for this Bitcoin address. This does not cover any other scam pattern, or
-                activity outside that sample.
+                {" "}transactions for this Bitcoin address. No other pattern is checked, and nothing
+                outside that sample.
               </p>
             )}
           </ReportSection>

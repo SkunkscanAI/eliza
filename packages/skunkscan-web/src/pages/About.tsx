@@ -4,11 +4,11 @@ import { Button } from "../components/ui/button";
 const PRINCIPLES = [
   {
     title: "Real evidence, not vibes",
-    body: "Every score is built from data that can be pointed to - a real transaction, a real balance, a real known-wallet match. If something can't be verified, it doesn't quietly count against - or for - a wallet.",
+    body: "Every fact shown can be traced to a transaction, a balance or the sanctions list.",
   },
   {
-    title: "Confidence is shown, not assumed",
-    body: "A result built on thin evidence is labeled as lower-confidence, not presented with the same certainty as one built on a full picture. Incomplete data is disclosed, never disguised as a clean result.",
+    title: "Missing data is named",
+    body: "If data is missing, we say what is missing.",
   },
   {
     title: "Smaller and verified beats bigger and assumed",

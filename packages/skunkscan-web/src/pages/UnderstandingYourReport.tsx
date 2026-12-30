@@ -1,64 +1,30 @@
 import { Link } from "react-router-dom";
 
-// One real explanation per score, written once here rather than repeated
-// under each ScoreCard everywhere it appears in the report - see Report.tsx's
-// Sub-Scores section, which links here instead of duplicating this content.
-const SCORES = [
+// One short entry per part of a Bitcoin report (see Report.tsx).
+const PARTS = [
   {
-    name: "SkunkScore",
-    body: "The single overall number shown at the top of your report - a weighted blend of the scores below. Your report's own Sub-Scores breakdown table shows the exact weight each component contributed to your specific result, rather than us stating fixed percentages here that could drift out of sync with the real calculation.",
+    name: "Result colour",
+    body: "Green: no US sanctions match was found in what we checked. Yellow: an address on the US sanctions list sent funds to this address, or we could not screen it. Red: the address itself, its first sender or an address it sent funds to is on the US sanctions list.",
   },
   {
-    name: "Whale",
-    body: "How large and established this Bitcoin address's on-chain footprint looks - based on estimated portfolio value, address age, and recent activity. A high whale score is a size signal, not a trust signal on its own.",
+    name: "Sanctions screening",
+    body: "We check the address, its first sender and the addresses it dealt with against the US Treasury's OFAC list. When something matches, the report says what matched and shows the matched address.",
   },
   {
-    name: "Trust",
-    body: "How much verified evidence supports trusting this Bitcoin address - built from address age, activity consistency, whether a funding source could be identified, and whether any US sanctions match was found.",
+    name: "First sender",
+    body: "An address that sent funds in the first transaction, shown as Funding source. When there are several senders, we record only the one that sent the most.",
   },
   {
-    name: "Risk",
-    body: "Evidence of risk found in the transaction sample SkunkScan was able to analyze. A low risk score means no evidence of risk was found in what we checked - not a guarantee nothing risky exists outside that sample.",
+    name: "Connections",
+    body: "Addresses that sent funds to this address or received funds from it, shown as Relationships. These are direct links only.",
   },
   {
-    name: "Exposure",
-    body: "Whether this Bitcoin address, its first sender or the addresses it dealt with appear on the US sanctions list. We do not have a list of Bitcoin scam addresses.",
+    name: "Transactions",
+    body: "The dates of the first and last transaction, how many transactions we read (at most the latest 1,000) and a list of recent ones.",
   },
   {
-    name: "Custody",
-    body: "Whether this Bitcoin address's behavior looks like a self-custodied personal wallet or an exchange-hosted (hot) wallet - based on funding patterns and activity, not a definitive on-chain fact.",
-  },
-  {
-    name: "Transaction Risk",
-    body: "A narrower, address-level risk read specifically about the recent transaction activity SkunkScan analyzed, as distinct from the broader Risk score above.",
-  },
-  {
-    name: "Smart Money",
-    body: "Whether this Bitcoin address's behavior resembles patterns associated with experienced, informed investors - based on age, activity, DeFi usage, and portfolio composition. A label, not a certification.",
-  },
-  {
-    name: "Strategy",
-    body: "SkunkScan's best inference of this Bitcoin address's dominant on-chain behavior pattern (for example, holding versus actively accumulating), based on address age and recent activity level.",
-  },
-  {
-    name: "Conviction",
-    body: "How consistently this Bitcoin address's actual activity supports its inferred Strategy, versus showing conflicting signals.",
-  },
-  {
-    name: "Alpha",
-    body: "Whether this Bitcoin address shows signs of unusually well-timed or well-informed positioning, drawing on risk, trust, portfolio, and DeFi signals together.",
-  },
-  {
-    name: "Investment Style",
-    body: "A behavioral category (for example, long-term holder versus active trader) inferred from Strategy, Smart Money, Conviction, and Alpha together.",
-  },
-  {
-    name: "Investor Skill Signal",
-    body: "How closely this Bitcoin address's behavior resembles patterns historically associated with profitable investors, based on Alpha, Conviction, Strategy, Trust, and Smart Money together. This is a structural limitation, not a data-completeness gap: SkunkScan has no historical, point-in-time price data today, so it cannot calculate real trading profit or loss - no amount of additional transaction history would change that.",
-  },
-  {
-    name: "Reputation",
-    body: "An aggregate standing signal combining Trust, Risk, Smart Money, Alpha, and the Investor Skill Signal into one summary read of this Bitcoin address's overall on-chain track record.",
+    name: "Limits",
+    body: "We look in detail at only the newest 100 transactions, plus the very first one. When money is sent out, we cannot always tell a payment from change. We screen against the OFAC list only, we have no list of Bitcoin scam addresses and we do not check news reports. Each report lists these under Limitations.",
   },
 ];
 
@@ -67,33 +33,27 @@ export function UnderstandingYourReport() {
     <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-3xl font-bold text-ink-50 sm:text-4xl">Understanding Your Report</h1>
       <p className="mt-4 text-base text-ink-200 sm:text-lg">
-        Every full investigation report shows the same 14 scores. Here's what each one actually
-        measures, in plain language - written once here instead of repeated under every score
-        everywhere it appears.
+        What each part of a Bitcoin report shows, in plain language.
       </p>
 
       <div className="mt-6 rounded-lg border border-signal-yellow/40 bg-signal-yellow/10 p-4 text-sm sm:p-5">
-        <p className="font-semibold text-signal-yellow">
-          These are evidence-based estimates, not guarantees.
-        </p>
+        <p className="font-semibold text-signal-yellow">A report is not a guarantee.</p>
         <p className="mt-1 text-ink-200">
-          Every score is built from real on-chain data SkunkScan could actually check. A good
-          score on any of these means no evidence of a problem was found in what we checked - it
-          is not a certification and does not cover activity outside what's visible on-chain.
+          It does not cover activity outside what is visible on the blockchain.
         </p>
       </div>
 
       <div className="mt-10 space-y-8">
-        {SCORES.map((score) => (
-          <div key={score.name} className="border-b border-ink-800 pb-8 last:border-b-0">
-            <h2 className="text-lg font-semibold text-ink-50">{score.name}</h2>
-            <p className="mt-2 text-sm text-ink-200 sm:text-base">{score.body}</p>
+        {PARTS.map((part) => (
+          <div key={part.name} className="border-b border-ink-800 pb-8 last:border-b-0">
+            <h2 className="text-lg font-semibold text-ink-50">{part.name}</h2>
+            <p className="mt-2 text-sm text-ink-200 sm:text-base">{part.body}</p>
           </div>
         ))}
       </div>
 
       <p className="mt-10 text-sm text-ink-400">
-        Want the full detail on how we build these from real chain data?{" "}
+        Want more detail on what we check?{" "}
         <Link to="/how-it-works" className="text-signal-green hover:text-signal-green-dark">
           Read How It Works
         </Link>

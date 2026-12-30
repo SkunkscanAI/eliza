@@ -68,7 +68,7 @@ export function Privacy() {
 
           <p>
             <strong>Saved searches (accounts only).</strong> When you are logged in and open a
-            full report, we save the chain (Bitcoin), the wallet address, a coloured risk level, a
+            full report, we save the chain (Bitcoin), the wallet address, a result colour, a
             one-line summary and the time, so you can find it again under "Recent searches". We
             keep your latest 100; checking the same wallet again updates its entry. Bitcoin
             extended public keys (xpub/ypub/zpub) are checked as normal but never saved. The free
