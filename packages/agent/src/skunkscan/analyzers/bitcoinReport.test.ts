@@ -40,13 +40,23 @@ beforeAll(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const TOKEN_LINE =
+  "Bitcoin has no tokens, so we do not show a token list. We do not cover Ordinals or BRC-20, which are other kinds of items recorded on Bitcoin.";
+const EXCHANGE_LINE =
+  "We can recognise only a few exchanges' main holding addresses (Binance and Bitfinex), not the separate deposit address each customer gets. So many exchange-linked addresses appear with no label.";
+const XPUB_LINE =
+  "This report was made from an extended public key (xpub, ypub or zpub), a code that covers many addresses of one wallet. We look only at the addresses our data provider, Blockchair, found in its scan, so some may be missing. Totals cover all the found addresses together.";
+const PLAIN_LIMITATIONS = [...BITCOIN_LIMITATIONS, TOKEN_LINE, EXCHANGE_LINE];
+const XPUB = `xpub${"6".repeat(107)}`;
+
 async function report(
   address: string,
   sanctioned: string[],
+  total = 12,
 ): Promise<WalletInvestigationResult> {
   vi.stubGlobal(
     "fetch",
-    createFakeBlockchair([{ address, total: 12, firstSenders: [UNLABELLED_SENDER] }], {
+    createFakeBlockchair([{ address, total, firstSenders: [UNLABELLED_SENDER] }], {
       sanctioned,
     }).fetch,
   );
@@ -63,7 +73,6 @@ async function report(
 }
 
 function expectOnlyRealContent(result: WalletInvestigationResult) {
-  expect(result.warnings?.slice(0, BITCOIN_LIMITATIONS.length)).toEqual(BITCOIN_LIMITATIONS);
   expect(result.evidenceRecords?.map((r) => r.id).sort()).toEqual([
     "activity-summary",
     "compliance-screening",
@@ -92,10 +101,20 @@ function expectOnlyRealContent(result: WalletInvestigationResult) {
 }
 
 describe("finished Bitcoin report", () => {
+  it("lists the plain limits first, then only what they do not cover", async () => {
+    // More transactions than are read in detail: no extra line for that.
+    const single = await report(ADDRESS, [SENDER], 150);
+    expect(single.warnings).toEqual(PLAIN_LIMITATIONS);
+
+    const xpub = await report(XPUB, [SENDER]);
+    expect(xpub.warnings).toEqual([...PLAIN_LIMITATIONS, XPUB_LINE]);
+  });
+
   it("green: says no match, in one sentence", async () => {
     // A listed address that has nothing to do with this one.
     const result = await report(ADDRESS, ["1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF"]);
     expectOnlyRealContent(result);
+    expect(result.warnings).toEqual(PLAIN_LIMITATIONS);
     expect(result.sanctionsScreening).toMatchObject({ status: "no_match", matches: [] });
     expect(result.executiveVerdict?.why).toEqual([result.sanctionsScreening?.summary]);
   });
@@ -103,6 +122,7 @@ describe("finished Bitcoin report", () => {
   it("red: names what matched, with the address in its own field", async () => {
     const result = await report(LISTED_SELF, [LISTED_SELF]);
     expectOnlyRealContent(result);
+    expect(result.warnings).toEqual(PLAIN_LIMITATIONS);
     expect(result.executiveVerdict?.headline).toBe(BITCOIN_HEADLINES.match);
     expect(result.sanctionsScreening?.status).toBe("match");
     expect(result.sanctionsScreening?.matches[0]).toMatchObject({

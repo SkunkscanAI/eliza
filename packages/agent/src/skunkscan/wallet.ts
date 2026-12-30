@@ -18,6 +18,7 @@ import { BITCOIN_TRANSACTION_LIST_LIMIT, BITCOIN_TRANSACTION_DETAIL_LIMIT } from
 import {
   getBitcoinTransactionsDetailed,
   prefetchBitcoinDashboard,
+  isBitcoinXpub,
 } from "./blockchair";
 import { WRAPPED_NATIVE_ASSET_ID } from "./providers/priceProvider";
 import { getTokenPriceProvider } from "./providers/pricing/registry";
@@ -1810,7 +1811,7 @@ warnings: investigationWarnings,
 
         if (derivedAddressesResult.truncated) {
           investigationWarnings.push(
-            `This xpub's gap-limit address scan found more derived addresses than could be used - funding/relationships/exposure matching only covers the first ${derivedAddresses.length.toLocaleString()} addresses, not the full set.`,
+            `This extended public key has more addresses than we can use. We look for senders, connections and sanctions matches using only the first ${derivedAddresses.length.toLocaleString("en-US")}.`,
           );
         }
 
@@ -1822,7 +1823,7 @@ warnings: investigationWarnings,
         // registry of an exchange's published reserve wallets can only
         // ever cover that narrow slice.
         investigationWarnings.push(
-          "Known-infrastructure detection for Bitcoin currently covers a small number of independently-verified exchange reserve wallets only (Binance, Bitfinex) - it does not and structurally cannot cover exchanges' per-user deposit addresses, which are typically unique per customer and never published. Relationships with an unrecognized exchange deposit address will still show as an unknown counterparty, not as known infrastructure.",
+          "We can recognise only a few exchanges' main holding addresses (Binance and Bitfinex), not the separate deposit address each customer gets. So many exchange-linked addresses appear with no label.",
         );
 
         const tokenHoldings: WalletTokenHolding[] =
@@ -1931,46 +1932,10 @@ warnings: investigationWarnings,
           ? { ...activity, addressesInSample }
           : activity;
 
-        if (addressesInSample) {
+        // Only an extended public key depends on the address scan.
+        if (isBitcoinXpub(walletAddress)) {
           investigationWarnings.push(
-            `This is an HD wallet with ${addressesInSample} derived address(es) found in the sample (via Blockchair's gap-limit address scan) - activityLevel reflects combined transaction volume across all of them, not one address, so it is not directly comparable to a single-address wallet's activityLevel at the same raw count.`,
-          );
-        }
-
-        // Incoming transfers (who funded this wallet) are unambiguous
-        // regardless of address count - an input's sender is always real,
-        // no heuristic involved. Outgoing transfers (who this wallet paid,
-        // used for counterparty/relationship exposure) are a different
-        // story: Bitcoin has no field marking which output is "change"
-        // back to the sender vs. a real second recipient. For an xpub
-        // wallet this is fully resolved (any output landing on one of this
-        // wallet's own other derived addresses is definitively excluded,
-        // not a guess); for a single tracked address, an unfamiliar output
-        // can't be told apart from unrecognized change - a known, unsolved
-        // limitation of Bitcoin's UTXO model itself, not specific to this
-        // tool.
-        investigationWarnings.push(
-          derivedAddresses.length > 1
-            ? "Bitcoin (xpub): incoming-transfer funding detection is fully unambiguous. Outgoing-transfer/counterparty exposure is also reliable here, since any output landing on one of this wallet's own other derived addresses is correctly excluded as change, not treated as a real transfer. Multi-input transactions attribute the funding/counterparty amount to the single largest contributing address, not a full multi-party breakdown."
-            : "Bitcoin (single address): incoming-transfer funding detection is unambiguous. Outgoing-transfer/counterparty exposure is not reliable for a single tracked address - an unfamiliar output address can't be distinguished from unrecognized change belonging to this same wallet, a known limitation of Bitcoin's UTXO model (not something a wallet-wide xpub view would have this problem with). Multi-input transactions attribute the funding amount to the single largest contributing address, not a full multi-party breakdown.",
-        );
-
-        investigationWarnings.push(
-          "Address coverage for xpub/ypub/zpub input is whatever Blockchair's gap-limit scan found - addresses outside that scan window are not included.",
-        );
-
-        // The list (recentTransactions/transactionCountSample/
-        // activityLevel) and the parsed subset (funding/relationships/
-        // exposure) now cover meaningfully different windows - up to
-        // TRANSACTION_LIST_LIMIT for the former, only the most recent
-        // TRANSACTIONS_TO_PARSE_LIMIT of those (plus the oldest
-        // transaction) for the latter. Only worth disclosing when the
-        // list is actually bigger than what got parsed - a wallet with
-        // fewer than TRANSACTIONS_TO_PARSE_LIMIT transactions total has
-        // everything parsed already, nothing to caveat.
-        if (recentTransactions.length > TRANSACTIONS_TO_PARSE_LIMIT) {
-          investigationWarnings.push(
-            `This wallet's activity/transaction-count coverage extends to ${recentTransactions.length} transactions, but funding/relationship/counterparty-exposure analysis is based on real transfer data parsed from only the most recent ${TRANSACTIONS_TO_PARSE_LIMIT} of those (plus the oldest transaction, parsed separately for age/funding) - a deliberate cost/coverage tradeoff, not a silent gap. A real counterparty or funding event further back than that window would not be reflected in relationships/exposure yet.`,
+            "This report was made from an extended public key (xpub, ypub or zpub), a code that covers many addresses of one wallet. We look only at the addresses our data provider, Blockchair, found in its scan, so some may be missing. Totals cover all the found addresses together.",
           );
         }
 
