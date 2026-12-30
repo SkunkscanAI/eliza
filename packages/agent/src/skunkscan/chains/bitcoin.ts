@@ -318,7 +318,7 @@ export class BitcoinBlockchainConnector implements BlockchainConnector {
         {
           code: "BITCOIN_NO_NATIVE_TOKEN_STANDARD",
           message:
-            "Bitcoin has no native fungible-token standard - this list is always empty, not an indication the wallet holds nothing else of value. Ordinals/BRC-20 are a separate ecosystem and are not covered.",
+            "Bitcoin has no tokens, so we do not show a token list. We do not cover Ordinals or BRC-20, which are other kinds of items recorded on Bitcoin.",
         },
       ],
     );
