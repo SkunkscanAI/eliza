@@ -5,6 +5,11 @@
 // deploy log.
 const ENTRIES = [
   {
+    date: "30 December 2026",
+    title: "Bitcoin reports show only real data",
+    body: "We removed the Bitcoin scores, so a report now shows only real data: public history, a US sanctions screen and what was not checked.",
+  },
+  {
     date: "14 August 2026",
     title: "Terms of Service and Privacy Policy",
     body: "Published /terms and /privacy - an honest description of what SkunkScan actually does today, clearly marked as pending real legal review rather than presented as finalized documents.",

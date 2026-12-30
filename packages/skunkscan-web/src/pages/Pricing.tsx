@@ -2,102 +2,58 @@ import { Link } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Check } from "../components/ui/icons";
 
-type Tier = {
-  name: string;
-  price: string;
-  cadence: string;
-  description: string;
-  features: string[];
-  cta: string;
-  highlighted?: boolean;
-};
-
-const TIERS: Tier[] = [
-  {
-    name: "Free",
-    price: "€0",
-    cadence: "",
-    description: "A quick, honest read before you send or get paid.",
-    features: ["Trust Check verdict (green / yellow / red)", "Public history facts: balance, first and last activity", "US sanctions screen", "Bitcoin address checks", "Optional free account with saved search history"],
-    cta: "Check a wallet",
-  },
-  {
-    name: "One-off check",
-    price: "€4.99",
-    cadence: "per Bitcoin address check",
-    description: "A full deep-dive investigation, once.",
-    features: ["Everything in Free", "Full analyzer breakdown", "Relationship and funding trace", "Compliance screening detail"],
-    cta: "Coming soon",
-    highlighted: true,
-  },
-  {
-    name: "Subscription",
-    price: "€19.99",
-    cadence: "per month",
-    description: "For anyone checking Bitcoin addresses regularly.",
-    features: ["Everything in One-off"],
-    cta: "Coming soon",
-  },
+// No prices are shown: there is no payment and no paid plan in the code, and
+// anyone can open a full report. The limits below mirror the defaults in the
+// backend's skunkscan/abuse/config.ts.
+const INCLUDED = [
+  "Result colour (green / yellow / red) with a short explanation",
+  "Public history: balance, first and last transaction",
+  "US sanctions screen",
+  "Full report: first sender, direct connections, recent transactions and what was not checked",
+  "Optional free account with saved search history",
 ];
 
-// Payment isn't wired up yet - entitlement tracking and billing are a
-// separate, paused project (blocked on the Stripe-vs-Merchant-of-Record /
-// VAT decision). This page shows the real, decided tiers as content only;
-// the paid CTAs are disabled rather than linking to a checkout that doesn't
-// exist, so this never overclaims what's actually live.
+const LIMITS = [
+  "2 checks a day from your network without an account.",
+  "5 checks a day with a free account (at most 20 a day from one network for signed-in accounts).",
+  "5 checks a minute.",
+  "There is also a daily limit for the whole service. When it is reached, new checks pause until the next day.",
+  "Opening the full report within 10 minutes of the free check normally does not use another check.",
+];
+
 export function Pricing() {
   return (
-    <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
-      <div className="mx-auto max-w-2xl text-center">
+    <section className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
+      <div className="text-center">
         <h1 className="text-3xl font-bold text-ink-50 sm:text-4xl">Simple, honest pricing</h1>
-        <p className="mt-3 text-base text-ink-200">
-          Start free. The paid prices below are planned - nothing is charged yet.
+        <p className="mt-3 text-base font-medium text-ink-50">
+          During the beta, the full report is free. Anyone can open it, with or without an account,
+          within the daily limits below.
         </p>
-        <p className="mt-2 text-base font-medium text-ink-50">
-          During the beta, the full report - including the analyzer breakdown, relationship and
-          funding trace and compliance screening detail - is included free. The paid tiers are
-          planned.
-        </p>
+        <p className="mt-2 text-base text-ink-200">Paid plans are not on sale.</p>
       </div>
 
-      <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-12 sm:grid-cols-3">
-        {TIERS.map((tier) => (
-          <div
-            key={tier.name}
-            className={`flex flex-col rounded-2xl border p-6 ${
-              tier.highlighted
-                ? "border-signal-green bg-signal-green/5"
-                : "border-ink-800 bg-ink-900/40"
-            }`}
-          >
-            <h2 className="text-lg font-semibold text-ink-50">{tier.name}</h2>
-            <p className="mt-1 text-sm text-ink-400">{tier.description}</p>
+      <div className="mt-10 rounded-2xl border border-ink-800 bg-ink-900/40 p-6">
+        <h2 className="text-lg font-semibold text-ink-50">Free during the beta</h2>
+        <ul className="mt-4 space-y-2.5">
+          {INCLUDED.map((feature) => (
+            <li key={feature} className="flex items-start gap-2 text-sm text-ink-100">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-signal-green" />
+              {feature}
+            </li>
+          ))}
+        </ul>
 
-            <div className="mt-4 flex items-baseline gap-1">
-              <span className="text-3xl font-bold text-ink-50">{tier.price}</span>
-              {tier.cadence && <span className="text-sm text-ink-400">{tier.cadence}</span>}
-            </div>
+        <h2 className="mt-6 text-lg font-semibold text-ink-50">Limits</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-ink-200">
+          {LIMITS.map((limit) => (
+            <li key={limit}>{limit}</li>
+          ))}
+        </ul>
 
-            <ul className="mt-5 flex-1 space-y-2.5">
-              {tier.features.map((feature) => (
-                <li key={feature} className="flex items-start gap-2 text-sm text-ink-100">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-signal-green" />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-
-            {tier.name === "Free" ? (
-              <Button asChild className="mt-6 w-full">
-                <Link to="/check">{tier.cta}</Link>
-              </Button>
-            ) : (
-              <Button variant="secondary" disabled className="mt-6 w-full">
-                {tier.cta}
-              </Button>
-            )}
-          </div>
-        ))}
+        <Button asChild className="mt-6 w-full">
+          <Link to="/check">Check a wallet</Link>
+        </Button>
       </div>
     </section>
   );

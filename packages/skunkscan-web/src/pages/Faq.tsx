@@ -9,7 +9,7 @@ const FAQ_ITEMS = [
   {
     question: "Why do some parts of a Bitcoin report look limited?",
     answer:
-      "Some of that is permanent, not a bug we're planning to fix. Bitcoin has no tokens the way some other networks do, so the token parts of a report don't apply and are left out of the score. We can only recognize a few exchanges' main holding addresses, not the separate deposit address each customer gets, so many exchange-linked addresses show up unlabelled. And when an address sends money out, we can't always tell a payment from \"change\" returning to the sender, so we treat that part as unreliable. See How It Works for the full, honest breakdown.",
+      "Some of that is permanent, not a bug we're planning to fix. Bitcoin has no tokens, so the report has no token section. We can only recognize a few exchanges' main holding addresses, not the separate deposit address each customer gets, so many exchange-linked addresses show up unlabelled. And when an address sends money out, we can't always tell a payment from \"change\" returning to the sender, so we treat that part as unreliable. See How It Works for the full, honest breakdown.",
   },
   {
     question: "Does a green result mean the Bitcoin address is 100% safe?",
@@ -24,7 +24,7 @@ const FAQ_ITEMS = [
   {
     question: "Does checking a Bitcoin address cost anything?",
     answer:
-      "The Trust Check (a green, yellow or red result with a short explanation, and the reasons for a red one) is free, with no account required (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet - you're only ever pasting a public address. Deeper investigation tiers are paid; see Pricing.",
+      "The Trust Check (a green, yellow or red result with a short explanation, and the reasons for a red one) is free, with no account required (2 checks a day without an account, 5 with a free account). We never ask you to connect a wallet - you're only ever pasting a public address. The full report is free during the beta; paid plans are planned.",
   },
   {
     question: "Do you store the addresses I check?",

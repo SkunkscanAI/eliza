@@ -29,7 +29,7 @@ const PAGES = [
   {
     path: "/pricing",
     title: "Pricing — SkunkScan",
-    description: "Start free. The paid prices are planned - nothing is charged yet.",
+    description: "During the beta, the full report is free. Paid plans are not on sale.",
   },
   {
     path: "/how-it-works",
@@ -72,7 +72,7 @@ const PAGES = [
     path: "/understanding-your-report",
     title: "Understanding Your Report — SkunkScan",
     description:
-      "What each score in a SkunkScan report measures, in plain language. These are evidence-based estimates, not guarantees.",
+      "What each part of a SkunkScan Bitcoin report shows, in plain language. A report is not a guarantee.",
   },
   {
     path: "/guides",

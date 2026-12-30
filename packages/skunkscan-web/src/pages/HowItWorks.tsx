@@ -7,8 +7,8 @@ const PIPELINE_STEPS = [
     body: "Balance and recent transaction history, fetched directly from a Bitcoin on-chain data provider - not a static list, not a guess.",
   },
   {
-    title: "We run it through a real analysis pipeline",
-    body: "Risk, trust, exposure, funding source, relationships, whale characteristics, and more - each one a separate, evidence-based check, not a single black-box score.",
+    title: "We screen it",
+    body: "We check the address, its first sender and the addresses it dealt with against the US sanctions list.",
   },
   {
     title: "We give you a straight answer, and say what we could not check",
@@ -25,16 +25,15 @@ const CHAIN_COVERAGE = [
     notes: [
       "Full balance and transaction history, including HD wallets (xpub/ypub/zpub) via address-derivation scanning.",
       "Known-infrastructure detection is deliberately narrower here: it covers a small number of independently-verified exchange reserve wallets only (currently Binance and Bitfinex). It structurally cannot cover exchanges' per-user deposit addresses, since those are unique per customer and never published - an unrecognized exchange deposit will show as an unknown counterparty, not as known infrastructure.",
-      "Bitcoin has no native fungible-token standard, so \"token diversity\" isn't a meaningful signal here and is excluded from scoring rather than counted against a Bitcoin address.",
       "For HD wallets, address coverage is whatever the gap-limit scan found - addresses outside that scan window aren't included.",
     ],
   },
 ];
 
 const HONEST_LIMITS = [
-  "Sample size: relationship analysis is based on a Bitcoin address's most recent transactions, not its entire history - a deliberate cost/coverage tradeoff, not a silent gap. A real counterparty further back than that window won't be reflected yet. The funding source is read from the address's first transaction only.",
+  "We look in detail at only the newest 100 transactions, plus the very first one. Sanctions links in other transactions can be missed.",
   "Compliance screening: a Bitcoin check reads the address's public history on the blockchain and screens it against the US Treasury's OFAC list (self-hosted, refreshed roughly every 12 hours). We do not have a list of Bitcoin scam addresses, so a scam address that is not on that list will not be flagged. EU, UK, and UN sanctions lists aren't connected yet - EU and UK do designate some crypto addresses, but not in a free, reliably structured form we could self-host the way OFAC's is; UN doesn't appear to publish crypto addresses at all. Adverse-media screening from an external provider remains planned for a future release. We say this exactly, not in a way that implies broader coverage than we actually have.",
-  "Incomplete data is never silently treated as \"clean\": if a token-holdings fetch is truncated or times out, we say so explicitly rather than scoring a Bitcoin address as if it genuinely holds nothing else.",
+  "If something could not be checked, we say so.",
 ];
 
 export function HowItWorks() {

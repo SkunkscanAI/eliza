@@ -1,6 +1,6 @@
 import { LegalSection } from "../components/legal/LegalSection";
 
-const LAST_UPDATED = "29 December 2026";
+const LAST_UPDATED = "30 December 2026";
 
 // An individual trading under the product name - not a registered company.
 const OPERATOR = "Giorgos Christou, trading as SkunkScan, Aggaiou 3, 4154 Limassol, Cyprus";
@@ -71,8 +71,7 @@ export function Terms() {
             required, and is intended to stay free, but we may change this. To control costs and abuse, wallet checks (Trust Checks and full reports together) are limited: at present 2 a day from your network without an account and 5 a day with a free account, with further per-minute and service-wide limits. When the service-wide daily limit is reached, new checks pause until the next day. We may change these limits.
           </p>
           <p>
-            SkunkScan has published two paid tiers - a one-off full investigation (€4.99 per
-            wallet) and a monthly subscription (€19.99/month) - describing what they will include.
+            Paid plans are planned and not currently on sale.
             As of this update, <strong>live payment processing is not yet implemented</strong>;
             no payment is currently being collected for these tiers. This section will be updated
             with real terms (billing, refunds, cancellation) once payment goes live.

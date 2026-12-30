@@ -5,7 +5,7 @@ import { ArrowRight, Check, ShieldCheck } from "../components/ui/icons";
 const TRUST_POINTS = [
   "Read-only analysis - we only ever read public on-chain data, never request access to your wallet.",
   "No seed phrases, ever - there's nothing to connect and nothing to sign.",
-  "Evidence-backed findings - every score traces back to real on-chain data we can point to, not a vibe.",
+  "Every fact comes from public on-chain data or the US sanctions list.",
   "Transparent methodology - every report discloses what we checked and what we didn't.",
 ];
 
@@ -16,7 +16,7 @@ const STEPS = [
   },
   {
     title: "We check it in seconds",
-    body: "Risk, trust, and exposure signals pulled from real on-chain data — no guessing.",
+    body: "Public history from the blockchain, and a US sanctions screen.",
   },
   {
     title: "You get a straight answer",
@@ -99,8 +99,8 @@ export function Home() {
           <div className="mt-8 rounded-lg border border-signal-yellow/40 bg-signal-yellow/10 p-4 text-sm sm:p-5">
             <p className="font-semibold text-signal-yellow">No guarantees</p>
             <p className="mt-1 text-ink-200">
-              A green result is not a guarantee of safety - it means no evidence of risk was
-              found in what SkunkScan was able to check. Always use your own judgment before
+              A green result is not a guarantee of safety - it means no US sanctions match was found
+              in what we checked. Always use your own judgment before
               sending or receiving funds.
             </p>
           </div>
@@ -121,11 +121,10 @@ export function Home() {
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-ink-800 bg-ink-900/60 p-6 text-center sm:p-10">
           <ShieldCheck className="h-8 w-8 text-signal-green" />
           <h2 className="text-xl font-semibold text-ink-50 sm:text-2xl">
-            Want the full picture on a Bitcoin address?
+            Want more detail on a Bitcoin address?
           </h2>
           <p className="max-w-md text-sm text-ink-200 sm:text-base">
-            The free check above covers the essentials. Deeper investigation tiers are on the
-            way.
+            The full report adds connections and transactions. It is free during the beta.
           </p>
           <Link
             to="/pricing"

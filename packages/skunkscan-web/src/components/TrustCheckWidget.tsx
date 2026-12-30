@@ -311,9 +311,9 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
                     {formatPatternAlertDate(alert.detectedAt)}: {alert.evidenceSummary}
                   </p>
                   <p className="mt-1 text-xs text-ink-400">
-                    This is a behavioral observation, not a confirmed scam designation - and it only
+                    This is an observation about behaviour only - and it only
                     covers the raise-and-drain pattern (a wallet-to-wallet BTC transfer shape) in
-                    the recently analyzed transaction history, not any other scam pattern.
+                    the recently analyzed transaction history, not any other pattern.
                   </p>
                 </div>
               ))}
