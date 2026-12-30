@@ -90,7 +90,7 @@ describe("Bitcoin report", () => {
       for (const text of HIDDEN_FOR_BITCOIN) expect(html).not.toContain(text);
       expect(html).toContain('id="sanctions"');
       expect(html).toContain(
-        "We do not have a list of Bitcoin scam addresses.",
+        "We do not have a list of Bitcoin scam addresses. This is not a guarantee that the address is safe.",
       );
       expect(html).toMatch(
         new RegExp(`<p class="[^"]*${colour}[^"]*">headline ${status}`),
@@ -117,4 +117,22 @@ test("another chain still gets the full report", () => {
     expect(html).toContain(text);
   }
   expect(html).not.toContain('id="sanctions"');
+});
+
+test("a Bitcoin pattern alert never says we detect scams", () => {
+  const html = render("bitcoin", {
+    ...report("no_match", "high_risk", "headline"),
+    patternDetectionRan: true,
+    patternAlerts: [
+      {
+        patternId: "raise_and_drain",
+        detectedAt: "2026-12-01T00:00:00Z",
+        evidenceSummary: "evidence text.",
+      },
+    ],
+  });
+  expect(html).toContain(
+    "Its recent transactions matched a raise-and-drain pattern. This is a pattern in its behaviour, not a list match.",
+  );
+  expect(html).not.toContain("known scam");
 });

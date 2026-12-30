@@ -138,7 +138,8 @@ export function SanctionsScreeningSection({
 
         <p>
           {screening?.scamListNote ??
-            "We do not have a list of Bitcoin scam addresses."}
+            "We do not have a list of Bitcoin scam addresses."}{" "}
+          This is not a guarantee that the address is safe.
         </p>
 
         <a

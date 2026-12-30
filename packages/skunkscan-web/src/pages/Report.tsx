@@ -307,9 +307,9 @@ export function ReportView({
                       Pattern Alert: {alert.patternId.replace(/_/g, "-")}
                     </p>
                     <p className="mt-1 text-sm text-ink-200">
-                      This Bitcoin address matched a known scam behavior pattern (
-                      {alert.patternId.replace(/_/g, "-")}) on{" "}
-                      {new Date(alert.detectedAt).toISOString().slice(0, 10)}. {alert.evidenceSummary}
+                      Its recent transactions matched a raise-and-drain pattern. This is a pattern in its
+                      behaviour, not a list match. Recorded on{" "}
+                      {new Date(alert.detectedAt).toISOString().slice(0, 10)}: {alert.evidenceSummary}
                     </p>
                     <p className="mt-2 text-xs text-ink-400">
                       This is a behavioral observation, not a confirmed scam designation - and it only
