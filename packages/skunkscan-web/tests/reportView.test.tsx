@@ -1,0 +1,120 @@
+// Which sections the report page shows, per chain. Run: bun test ./tests
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { ReportView } from "../src/pages/Report";
+
+const LISTED = "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy";
+
+function report(status: string, verdict: string, headline: string) {
+  const matched = status === "match" || status === "listed_sender";
+  return {
+    executiveVerdict: {
+      verdict,
+      headline,
+      recommendation: "escalate",
+      suggestedAction: "Escalate according to your organization's policy.",
+      why: ["a reason"],
+      riskDisplay: "10/100",
+      trustDisplay: "20/100",
+      exposureDisplay: "NONE 0/100",
+    },
+    sanctionsScreening: {
+      status,
+      summary: `summary for ${status}`,
+      matches: matched
+        ? [
+            {
+              matched: "counterparty",
+              address: LISTED,
+              sentence: "finding sentence",
+            },
+          ]
+        : [],
+      scamListNote: "We do not have a list of Bitcoin scam addresses.",
+    },
+    complianceScreening: {
+      scamStatus: "not_screened",
+      sourcesChecked: [
+        {
+          name: "OFAC Sanctions List (SDN)",
+          category: "sanctions",
+          status: status === "unavailable" ? "unavailable" : "connected",
+        },
+      ],
+    },
+  };
+}
+
+const render = (chain: string, data: Record<string, unknown>) =>
+  renderToStaticMarkup(
+    <MemoryRouter>
+      <ReportView chain={chain} address="an-address" report={data} />
+    </MemoryRouter>,
+  );
+
+const HIDDEN_FOR_BITCOIN = [
+  'id="portfolio"',
+  'id="defi"',
+  'id="risk-signals"',
+  'id="sub-scores"',
+  "SkunkScore",
+  "Whale",
+  "Custody",
+  "Token count",
+  "NFTs",
+  "Recommendation",
+  "Why this",
+  "Exposure",
+  "Trust ",
+  "Risk ",
+  "not checked",
+  "organization",
+  "undefined",
+];
+
+const CASES = [
+  ["no_match", "low_risk", "text-signal-green"],
+  ["match", "high_risk", "text-signal-red"],
+  ["listed_sender", "review", "text-signal-yellow"],
+  ["unavailable", "low_risk", "text-signal-yellow"],
+] as const;
+
+describe("Bitcoin report", () => {
+  for (const [status, verdict, colour] of CASES) {
+    test(`${status}: hidden sections stay hidden`, () => {
+      const html = render(
+        "bitcoin",
+        report(status, verdict, `headline ${status}`),
+      );
+      for (const text of HIDDEN_FOR_BITCOIN) expect(html).not.toContain(text);
+      expect(html).toContain('id="sanctions"');
+      expect(html).toContain(
+        "We do not have a list of Bitcoin scam addresses.",
+      );
+      expect(html).toMatch(
+        new RegExp(`<p class="[^"]*${colour}[^"]*">headline ${status}`),
+      );
+      expect(html.includes(LISTED)).toBe(
+        status === "match" || status === "listed_sender",
+      );
+      // Every link in the page menu points at a section that exists.
+      for (const [, id] of html.matchAll(/href="#([a-z-]+)"/g)) {
+        expect(html).toContain(`id="${id}"`);
+      }
+    });
+  }
+});
+
+test("another chain still gets the full report", () => {
+  const html = render("ethereum", report("no_match", "low_risk", "headline"));
+  for (const text of [
+    'id="portfolio"',
+    'id="risk-signals"',
+    'id="sub-scores"',
+    "Recommendation",
+  ]) {
+    expect(html).toContain(text);
+  }
+  expect(html).not.toContain('id="sanctions"');
+});

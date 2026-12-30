@@ -16,6 +16,10 @@ import { Button } from "../components/ui/button";
 import { enabledChainsLabel, isChainEnabled } from "../lib/chains";
 import { readLimitNotice, type LimitNotice } from "../lib/limitNotice";
 import { LimitNoticeBox } from "../components/LimitNoticeBox";
+import {
+  BitcoinOverviewStats,
+  SanctionsScreeningSection,
+} from "../components/report/BitcoinSections";
 
 // This service is deployed standalone - see TrustCheckWidget.tsx's
 // identical constant and comment for why this needs to be absolute.
@@ -122,7 +126,23 @@ export function Report() {
     );
   }
 
+  return <ReportView chain={chain} address={address} report={report} />;
+}
+
+// The report itself, separate from loading it, so tests/ can render it.
+// Bitcoin shows only what rests on real data; other chains show everything.
+export function ReportView({
+  chain,
+  address,
+  report,
+}: {
+  chain: string | undefined;
+  address: string | undefined;
+  report: FullReport;
+}) {
+  const isBitcoin = chain === "bitcoin";
   const {
+    sanctionsScreening,
     skunkScore,
     executiveVerdict,
     balance,
@@ -159,6 +179,9 @@ export function Report() {
   // Only true when pattern detection actually ran for this chain. Otherwise
   // nothing about patterns is shown - not even "none found".
   const patternDetectionRan = report.patternDetectionRan === true;
+  const sanctionsSource = complianceScreening?.sourcesChecked?.find(
+    (source: { category: string }) => source.category === "sanctions",
+  );
 
   return (
     <div>
@@ -172,17 +195,47 @@ export function Report() {
           (source: { category: string; status: string }) =>
             source.category === "sanctions" && source.status !== "connected",
         )}
-        riskDisplay={executiveVerdict?.riskDisplay}
-        trustDisplay={executiveVerdict?.trustDisplay}
-        exposureDisplay={executiveVerdict?.exposureDisplay}
+        // Bitcoin: anything that is neither red nor a plain no-match is yellow.
+        caution={
+          isBitcoin &&
+          executiveVerdict?.verdict !== "high_risk" &&
+          (executiveVerdict?.verdict !== "low_risk" ||
+            sanctionsScreening?.status === "listed_sender")
+        }
+        riskDisplay={isBitcoin ? undefined : executiveVerdict?.riskDisplay}
+        trustDisplay={isBitcoin ? undefined : executiveVerdict?.trustDisplay}
+        exposureDisplay={isBitcoin ? undefined : executiveVerdict?.exposureDisplay}
       />
 
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <div
+        // Bitcoin: a jump to a section must clear the sticky headline, which
+        // can run to three lines on a phone.
+        className={`mx-auto max-w-5xl px-4 py-6 sm:px-6${
+          isBitcoin ? " [&>section]:scroll-mt-36 sm:[&>section]:scroll-mt-28" : ""
+        }`}
+      >
         <div className="border-b border-ink-800 pb-4">
-          <ReportNav showPatternAlerts={patternDetectionRan} />
+          <ReportNav isBitcoin={isBitcoin} showPatternAlerts={patternDetectionRan} />
         </div>
 
-        <ReportSection id="overview" title="Address Overview" subtitle={`${chain} · ${address}`}>
+        <ReportSection
+          id="overview"
+          title="Address Overview"
+          subtitle={
+            isBitcoin ? <span className="break-all">{`${chain} · ${address}`}</span> : `${chain} · ${address}`
+          }
+        >
+          {isBitcoin ? (
+            <BitcoinOverviewStats
+              balance={balance}
+              usdValue={portfolio?.estimatedTotalUsdValue}
+              firstTransactionAt={age?.firstKnownTransactionAt}
+              lastTransactionAt={activity?.lastActiveAt}
+              daysSinceLastActivity={dormancy?.daysSinceLastActivity}
+              transactionCount={activity?.recentTransactionCount}
+            />
+          ) : (
+          <>
           <StatGrid
             stats={[
               { label: "Balance", value: `${balance?.nativeAmount?.toLocaleString() ?? "-"} ${balance?.nativeSymbol ?? ""}` },
@@ -221,6 +274,8 @@ export function Report() {
                 <SignalList items={executiveVerdict.why} />
               </div>
             </div>
+          )}
+          </>
           )}
         </ReportSection>
 
@@ -275,6 +330,15 @@ export function Report() {
           </ReportSection>
         )}
 
+        {isBitcoin && (
+          <SanctionsScreeningSection
+            screening={sanctionsScreening}
+            listName={sanctionsSource?.name}
+          />
+        )}
+
+        {!isBitcoin && (
+        <>
         <ReportSection id="portfolio" title="Portfolio Summary">
           <StatGrid
             stats={[
@@ -496,6 +560,9 @@ export function Report() {
             <ScoreCard title="Reputation" level={reputation?.reputationLevel ?? "unknown"} displayScore={reputation?.displayScore ?? "-"} positive={reputation?.strengths} negative={reputation?.concerns} limitations={reputation?.limitations} />
           </div>
         </ReportSection>
+
+        </>
+        )}
 
         <ReportSection
           id="relationships"

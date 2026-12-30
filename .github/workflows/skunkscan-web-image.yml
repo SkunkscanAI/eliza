@@ -33,6 +33,13 @@ jobs:
       - name: Build the image (frozen lockfile)
         run: docker build --build-arg VITE_SKUNKSCAN_API_BASE_URL=https://api.skunkscan.net -t skunkscan-web:ci packages/skunkscan-web
 
+      # Renders the report page to text and checks which sections each chain
+      # gets. Runs in the build stage above, so it adds only a few seconds.
+      - name: Test the report page sections
+        run: |
+          docker build --target build --build-arg VITE_SKUNKSCAN_API_BASE_URL=https://api.skunkscan.net -t skunkscan-web:build packages/skunkscan-web
+          docker run --rm skunkscan-web:build bun test ./tests
+
       - name: Start it and check the pages answer
         run: |
           docker run -d --name web -p 4466:4466 skunkscan-web:ci
