@@ -287,7 +287,7 @@ export function Account() {
       <div className="mt-6 rounded-2xl border border-ink-800 bg-ink-900/60 p-6">
         <h2 className="text-lg font-semibold text-ink-50">Plan &amp; Billing</h2>
         <p className="mt-2 text-sm text-ink-200">
-          You're currently on the Free plan. Paid plans are coming soon.
+          You're currently on the Free plan.
         </p>
       </div>
 

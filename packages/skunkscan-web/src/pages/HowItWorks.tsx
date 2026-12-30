@@ -23,7 +23,7 @@ const CHAIN_COVERAGE = [
   {
     chain: "Bitcoin",
     notes: [
-      "Full balance and transaction history, including HD wallets (xpub/ypub/zpub) via address-derivation scanning.",
+      "Balance, first and last activity, and recent transactions. We read at most the latest 1,000 and list the 25 newest. HD wallets (xpub/ypub/zpub) work too.",
       "Known-infrastructure detection is deliberately narrower here: it covers a small number of independently-verified exchange reserve wallets only (currently Binance and Bitfinex). It structurally cannot cover exchanges' per-user deposit addresses, since those are unique per customer and never published - an unrecognized exchange deposit will show as an unknown counterparty, not as known infrastructure.",
       "For HD wallets, address coverage is whatever the gap-limit scan found - addresses outside that scan window aren't included.",
     ],
@@ -32,7 +32,7 @@ const CHAIN_COVERAGE = [
 
 const HONEST_LIMITS = [
   "We look in detail at only the newest 100 transactions, plus the very first one. Sanctions links in other transactions can be missed.",
-  "Compliance screening: a Bitcoin check reads the address's public history on the blockchain and screens it against the US Treasury's OFAC list (self-hosted, refreshed roughly every 12 hours). We do not have a list of Bitcoin scam addresses, so a scam address that is not on that list will not be flagged. EU, UK, and UN sanctions lists aren't connected yet - EU and UK do designate some crypto addresses, but not in a free, reliably structured form we could self-host the way OFAC's is; UN doesn't appear to publish crypto addresses at all. Adverse-media screening from an external provider remains planned for a future release. We say this exactly, not in a way that implies broader coverage than we actually have.",
+  "Compliance screening: a Bitcoin check reads the address's public history on the blockchain and screens it against the US Treasury's OFAC list (self-hosted, refreshed roughly every 12 hours). We do not have a list of Bitcoin scam addresses, so a scam address that is not on that list will not be flagged. EU, UK, and UN sanctions lists aren't connected yet - EU and UK do designate some crypto addresses, but not in a free, reliably structured form we could self-host the way OFAC's is; UN doesn't appear to publish crypto addresses at all. We do not check news reports. We say this exactly, not in a way that implies broader coverage than we actually have.",
   "If something could not be checked, we say so.",
 ];
 
