@@ -1,0 +1,245 @@
+/**
+ * The last step for a finished Bitcoin report: keep what is real and say it in
+ * plain words. It changes only the report's text and evidence list - never the
+ * scores, the verdict or the matches - and leaves other chains untouched.
+ */
+import { BITCOIN_TRANSACTION_DETAIL_LIMIT } from "../limits";
+import type {
+  WalletEvidenceRecord,
+  WalletInvestigationResult,
+  WalletSanctionsFinding,
+  WalletSanctionsScreeningBlock,
+} from "../types";
+import { BITCOIN_HEADLINES, LISTED_SENDER_NOTE, NO_SCAM_LIST } from "./bitcoinWording";
+import { buildBitcoinReasons } from "./trustCheckReasons";
+
+export const LISTED_SENDER_HEADLINE = "Received funds from a listed address";
+
+export const BITCOIN_LIMITATIONS: readonly string[] = [
+  `We look in detail at only the newest ${BITCOIN_TRANSACTION_DETAIL_LIMIT} transactions, plus the very first one. Sanctions links in other transactions can be missed.`,
+  "When a transaction has several senders, we record only the one that sent the most. A listed address that sent less would be missed.",
+  "When money is sent out, we cannot always tell a payment from change going back to the owner.",
+  "We check direct links only, not money that passed through other addresses first.",
+  "We screen against the US Treasury's OFAC list only. EU, UK and UN lists are not checked.",
+  NO_SCAM_LIST,
+  "We do not check news reports or other adverse media.",
+];
+
+const NO_MATCH =
+  "No US sanctions match was found for this address, its first sender or the addresses it dealt with.";
+const UNAVAILABLE = "US sanctions screening was not available for this check.";
+const ON_LIST = "on the US OFAC sanctions list.";
+
+// Evidence that rests on real on-chain data or the sanctions list. Everything
+// else (token, DeFi, custody, whale, smart-money, trust and risk entries) is a
+// score or a placeholder for Bitcoin.
+const REAL_EVIDENCE_RECORDS = new Set([
+  "activity-summary",
+  "wallet-age",
+  "wallet-dormancy",
+  "funding-assessment",
+  "exposure-summary",
+  "relationship-summary",
+  "compliance-screening",
+]);
+const REAL_EVIDENCE_CATEGORIES = new Set([
+  "identity",
+  "activity",
+  "age",
+  "dormancy",
+  "funding",
+  "exposure",
+]);
+
+function findingSentence(
+  relationship: "self" | "funder" | "counterparty",
+  direction: string | undefined,
+): string {
+  if (relationship === "self") return `The address you checked is ${ON_LIST}`;
+  if (relationship === "funder") {
+    return `The address that first sent funds to it is ${ON_LIST}`;
+  }
+  if (direction === "outgoing") return `It sent funds to an address that is ${ON_LIST}`;
+  if (direction === "incoming") {
+    return "An address on the US sanctions list sent funds to this address.";
+  }
+  if (direction === "bidirectional") {
+    return `It both sent funds to and received funds from an address that is ${ON_LIST}`;
+  }
+  return `It dealt with an address that is ${ON_LIST}`;
+}
+
+export function buildSanctionsScreening(
+  result: WalletInvestigationResult,
+): WalletSanctionsScreeningBlock {
+  const screened = (result.complianceScreening?.sourcesChecked ?? []).some(
+    (source) => source.category === "sanctions" && source.status === "connected",
+  );
+  const listed = (result.exposure?.matches ?? []).filter(
+    (match) => match.category === "sanctioned",
+  );
+  const matches: WalletSanctionsFinding[] = listed.map((match) => ({
+    matched:
+      match.relationship === "self"
+        ? "checked_address"
+        : match.relationship === "funder"
+          ? "first_sender"
+          : "counterparty",
+    address: match.address,
+    direction: match.direction,
+    sentence: findingSentence(match.relationship, match.direction),
+  }));
+
+  const listedSenderOnly =
+    listed.length > 0 &&
+    listed.every((match) => !match.contributesToScore && match.direction === "incoming");
+  const status: WalletSanctionsScreeningBlock["status"] = !screened
+    ? "unavailable"
+    : listed.length === 0
+      ? "no_match"
+      : listedSenderOnly
+        ? "listed_sender"
+        : "match";
+
+  const [headline, summary] = {
+    match: [BITCOIN_HEADLINES.match, matches.map((m) => m.sentence).join(" ")],
+    listed_sender: [LISTED_SENDER_HEADLINE, LISTED_SENDER_NOTE],
+    no_match: ["No US sanctions match found", NO_MATCH],
+    unavailable: ["Screening unavailable", UNAVAILABLE],
+  }[status];
+
+  return { status, headline, summary, matches, scamListNote: NO_SCAM_LIST };
+}
+
+function realEvidenceRecords(
+  result: WalletInvestigationResult,
+  screening: WalletSanctionsScreeningBlock,
+): WalletEvidenceRecord[] {
+  const day = (unixSeconds: number | null | undefined) =>
+    typeof unixSeconds === "number"
+      ? new Date(unixSeconds * 1000).toISOString().slice(0, 10)
+      : null;
+  const firstDay = day(result.age?.firstKnownTransactionAt);
+  const lastDay = day(result.activity?.lastActiveAt);
+
+  const facts: Record<string, string> = {
+    "activity-summary": `We read ${result.activity?.recentTransactionCount ?? 0} transaction(s) for this address.`,
+    "wallet-age": firstDay
+      ? `The first known transaction was on ${firstDay}.`
+      : "The first transaction could not be determined.",
+    "wallet-dormancy": lastDay
+      ? `The last transaction was on ${lastDay}.`
+      : "The last transaction could not be determined.",
+    "funding-assessment": result.funding?.fundingWallet
+      ? "A sender in the first transaction was identified."
+      : "No incoming transfer was identified in the first transaction.",
+    "exposure-summary": screening.summary,
+    "relationship-summary": `${result.relationships?.relationshipCount ?? 0} direct connection(s) were found in the transactions analyzed.`,
+    "compliance-screening":
+      screening.status === "unavailable"
+        ? UNAVAILABLE
+        : "The address was screened against the US OFAC sanctions list.",
+  };
+
+  return (result.evidenceRecords ?? [])
+    .filter((record) => REAL_EVIDENCE_RECORDS.has(record.id))
+    .map((record) => ({
+      ...record,
+      fact: facts[record.id],
+      // The first-sender notes are plain caveats; the rest describe scores.
+      limitations: record.id === "funding-assessment" ? record.limitations : [],
+    }));
+}
+
+// Removes lines from text lists, and rewrites single text fields, that would
+// contradict the sanctions finding.
+function scrub(
+  value: unknown,
+  rewrite: (text: string) => string | null,
+  fallback: string,
+): unknown {
+  if (typeof value === "string") return rewrite(value) ?? fallback;
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => {
+      if (typeof item !== "string") return [scrub(item, rewrite, fallback)];
+      const text = rewrite(item);
+      return text === null ? [] : [text];
+    });
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, scrub(item, rewrite, fallback)]),
+    );
+  }
+  return value;
+}
+
+export function finishBitcoinReport(
+  result: WalletInvestigationResult,
+): WalletInvestigationResult {
+  if (result.chain !== "bitcoin" || result.status !== "supported") return result;
+
+  const screening = buildSanctionsScreening(result);
+  const listedSender =
+    screening.status === "listed_sender" &&
+    result.executiveVerdict?.verdict !== "high_risk";
+
+  const rewrite = (text: string): string | null => {
+    if (/exposure level/i.test(text)) return null;
+    // Score notes written without the sender in view claim there is no match.
+    if (
+      screening.status !== "no_match" &&
+      /no known exposure|no us sanctions match/i.test(text)
+    ) {
+      return null;
+    }
+    if (listedSender) {
+      if (text === "Manual review recommended") return LISTED_SENDER_HEADLINE;
+      if (text === "Perform manual review before proceeding.") return NO_SCAM_LIST;
+    }
+    return text.replace(/\s*Adverse media status: no_match_in_connected_sources\./g, "");
+  };
+  const cleaned = scrub(result, rewrite, screening.summary) as WalletInvestigationResult;
+
+  const verdict = cleaned.executiveVerdict;
+  const reasons = buildBitcoinReasons(result);
+
+  return {
+    ...cleaned,
+    sanctionsScreening: screening,
+    warnings: [...BITCOIN_LIMITATIONS, ...(cleaned.warnings ?? [])],
+    evidenceRecords: realEvidenceRecords(result, screening),
+    ...(cleaned.evidence
+      ? {
+          evidence: cleaned.evidence.filter((item) =>
+            REAL_EVIDENCE_CATEGORIES.has(item.category),
+          ),
+        }
+      : {}),
+    ...(cleaned.complianceScreening
+      ? {
+          complianceScreening: {
+            ...cleaned.complianceScreening,
+            adverseMediaStatus: "not_screened",
+          },
+        }
+      : {}),
+    ...(verdict
+      ? {
+          executiveVerdict: {
+            ...verdict,
+            headline: listedSender ? LISTED_SENDER_HEADLINE : verdict.headline,
+            why: listedSender
+              ? [LISTED_SENDER_NOTE]
+              : [...reasons, ...(screening.status === "match" ? [] : [screening.summary])],
+            suggestedAction: listedSender ? NO_SCAM_LIST : verdict.suggestedAction,
+            // No score next to a finding it would contradict.
+            exposureDisplay:
+              listedSender || screening.status === "unavailable"
+                ? ""
+                : verdict.exposureDisplay,
+          },
+        }
+      : {}),
+  };
+}

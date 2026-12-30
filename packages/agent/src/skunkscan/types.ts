@@ -1758,6 +1758,8 @@ export type WalletInvestigationResult = {
   relationships?: WalletRelationshipSummary;
   evidence?: WalletEvidenceItem[];
   evidenceRecords?: WalletEvidenceRecord[];
+  // Bitcoin only: what the US sanctions screen found, in plain words.
+  sanctionsScreening?: WalletSanctionsScreeningBlock;
   recentTransactions?: WalletRecentTransaction[];
   transactionCountSample?: number;
   activity?: WalletActivitySummary;
@@ -1823,4 +1825,20 @@ export type WalletPatternAlert = {
   // review status isn't a display gate, only a promotion/correction
   // mechanism working in the background.
   reviewStatus: WalletPatternAlertReviewStatus;
+};
+
+export type WalletSanctionsFinding = {
+  // Which address is on the list, relative to the one that was checked.
+  matched: "checked_address" | "first_sender" | "counterparty";
+  address: string;
+  direction?: "incoming" | "outgoing" | "bidirectional" | "unknown";
+  sentence: string;
+};
+
+export type WalletSanctionsScreeningBlock = {
+  status: "match" | "listed_sender" | "no_match" | "unavailable";
+  headline: string;
+  summary: string;
+  matches: WalletSanctionsFinding[];
+  scamListNote: string;
 };
