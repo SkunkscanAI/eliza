@@ -23,6 +23,7 @@ export function ReportSummaryBar({
   headline,
   verdict,
   screeningUnavailable = false,
+  caution = false,
   riskDisplay,
   trustDisplay,
   exposureDisplay,
@@ -31,6 +32,8 @@ export function ReportSummaryBar({
   verdict: string;
   // The sanctions list was not loaded: a low-risk headline must not be green.
   screeningUnavailable?: boolean;
+  // Show the headline in yellow whatever the verdict's own colour is.
+  caution?: boolean;
   riskDisplay?: string;
   trustDisplay?: string;
   exposureDisplay?: string;
@@ -39,7 +42,7 @@ export function ReportSummaryBar({
     <div className="sticky top-16 z-30 border-b border-ink-800 bg-ink-950/95 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className={`text-base font-semibold sm:text-lg ${
-            screeningUnavailable && verdict === "low_risk"
+            caution || (screeningUnavailable && verdict === "low_risk")
               ? "text-signal-yellow"
               : (VERDICT_TONE[verdict] ?? "text-ink-50")
           }`}>

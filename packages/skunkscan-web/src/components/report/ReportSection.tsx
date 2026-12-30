@@ -17,7 +17,7 @@ export function ReportSection({
 }: {
   id: string;
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
