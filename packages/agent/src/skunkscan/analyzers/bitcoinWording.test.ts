@@ -21,20 +21,25 @@ import {
 } from "../blockchair";
 import {
   ensureSanctionsRegistryStarted,
-  lookupSanctionsRegistry,
+  getSanctionsStartupState,
 } from "../exposure/sanctionsRegistry";
 import { investigateWallet } from "../wallet";
 import {
   BITCOIN_HEADLINES,
+  incompleteHeadline,
+  NO_SCAM_LIST,
   BITCOIN_SUGGESTED_ACTION,
   rewordForBitcoinScope,
 } from "./bitcoinWording";
+import { listedSenderNote, matchHeadline } from "./sanctionsListWording";
 import { buildTrustCheckCard } from "./trustCheckCard";
 
 const ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
 // "Internal registry" alone is fine: the wallet-label registry says that.
 const CLAIMS =
   /SkunkScan Internal Registry|Exposure Registry|known scam|known rug|rug-pull wallets|suspicious wallets|Low risk wallet|Proceed normally/i;
+
+const US_MATCH = [{} as never];
 
 beforeAll(async () => {
   process.env.BLOCKCHAIR_API_KEY = "fake";
@@ -45,9 +50,7 @@ beforeAll(async () => {
     createFakeBlockchair([], { sanctioned: [SANCTIONED_SENDER] }).fetch,
   );
   ensureSanctionsRegistryStarted();
-  await vi.waitFor(() =>
-    expect(lookupSanctionsRegistry("bitcoin", SANCTIONED_SENDER)).toBeTruthy(),
-  );
+  await vi.waitFor(() => expect(getSanctionsStartupState()).toBe("loaded"));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -88,7 +91,7 @@ describe("Bitcoin result wording", () => {
     const { result, card } = await check(SANCTIONED_SENDER);
 
     expect(card.tier).toBe("red");
-    expect(card.headline).toBe(BITCOIN_HEADLINES.match);
+    expect(card.headline).toBe(matchHeadline(US_MATCH));
     expect(JSON.stringify([result, card])).not.toMatch(CLAIMS);
   });
 
@@ -104,11 +107,13 @@ describe("Bitcoin result wording", () => {
       ...original,
       complianceScreening: {
         ...base.complianceScreening,
-        sourcesChecked: [],
+        sourcesChecked: base.complianceScreening.sourcesChecked.filter(
+          (source) => source.name !== "OFAC Sanctions List (SDN)",
+        ),
       },
     });
     expect(unscreened.executiveVerdict.headline).toBe(
-      BITCOIN_HEADLINES.unavailable,
+      incompleteHeadline(["us"]),
     );
 
     const listedSender = rewordForBitcoinScope("bitcoin", {
@@ -119,7 +124,7 @@ describe("Bitcoin result wording", () => {
       },
     });
     expect(listedSender.executiveVerdict.headline).toBe(
-      BITCOIN_HEADLINES.listedSenderOnly,
+      `${listedSenderNote(US_MATCH)} ${NO_SCAM_LIST}`,
     );
   });
 

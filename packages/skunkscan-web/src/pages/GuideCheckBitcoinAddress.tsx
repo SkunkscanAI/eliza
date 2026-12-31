@@ -80,7 +80,7 @@ export function GuideCheckBitcoinAddress() {
               SkunkScan
             </Link>
             . It reads the address's public history on the Bitcoin network and screens it
-            against a US sanctions list. It is free to try, and you do not need to connect a
+            against US and UK sanctions lists. It is free to try, and you do not need to connect a
             wallet. SkunkScan does not have a list of Bitcoin scam addresses, so it cannot tell
             you whether an address has been reported in a scam. 2 free checks a day, 5 with a free
             account.
@@ -107,7 +107,7 @@ export function GuideCheckBitcoinAddress() {
           <ul className="list-disc space-y-2 pl-5">
             <li>
               It can show you an address's public history and tell you whether it matches a US
-              sanctions list.
+              or UK sanctions list.
             </li>
             <li>
               It cannot tell you whether an address has been reported in a scam, prove who owns
@@ -166,7 +166,7 @@ export function GuideCheckBitcoinAddress() {
           </p>
           <p>
             <strong>If the result is green, can I relax?</strong> No. Green only means the
-            address did not match a US sanctions list. Keep following the steps above, especially
+            address did not match a US or UK sanctions list. Keep following the steps above, especially
             for large amounts.
           </p>
         </LegalSection>

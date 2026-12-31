@@ -9,6 +9,7 @@ type Finding = {
   matched: "checked_address" | "first_sender" | "counterparty";
   address: string;
   sentence: string;
+  lists?: Array<"us" | "uk">;
 };
 
 export type SanctionsScreeningData = {
@@ -89,6 +90,17 @@ export function BitcoinOverviewStats({
   );
 }
 
+// The lists the matched addresses are on, named for "look it up yourself".
+function matchedListNames(screening?: SanctionsScreeningData | null): string {
+  const lists = screening?.matches.flatMap((match) => match.lists ?? ["us"]) ?? [];
+  return [
+    lists.includes("us") ? "the US Treasury's OFAC sanctions list" : "",
+    lists.includes("uk") ? "the UK Sanctions List" : "",
+  ]
+    .filter(Boolean)
+    .join(" or ");
+}
+
 export function SanctionsScreeningSection({
   screening,
   listName,
@@ -138,13 +150,13 @@ export function SanctionsScreeningSection({
 
         {status === "match" && (
           <p>
-            Before you send money here, you can look up the matched address on
-            the US Treasury's OFAC sanctions list yourself.
+            Before you send money here, you can look up the matched address on{" "}
+            {matchedListNames(screening)} yourself.
           </p>
         )}
 
         {listName && status && status !== "unavailable" && (
-          <p className="text-ink-400">List checked: {listName}</p>
+          <p className="text-ink-400">Checked: {listName}</p>
         )}
 
         <p>

@@ -697,6 +697,8 @@ export type WalletEvidenceRecord = {
   limitations: string[];
 };
 
+export type SanctionsListId = "us" | "uk";
+
 export type WalletExposureSummary = {
   exposureScore: number;
   exposureLevel: "none" | "low" | "medium" | "high";
@@ -722,6 +724,10 @@ export type WalletExposureSummary = {
     // signal than the wallet itself sending funds to one, and is shown in
     // `matches` for visibility without moving the score.
     contributesToScore: boolean;
+    // Sanctions matches only: which lists the address is on, and for the UK
+    // list the listed parties it was written under.
+    sanctionsLists?: SanctionsListId[];
+    listedParties?: string[];
     // Populated for counterparty matches (the funder/self checks don't carry
     // a meaningful transfer direction the same way); omitted otherwise.
     direction?: WalletRelationshipDirection;
@@ -1840,6 +1846,8 @@ export type WalletSanctionsFinding = {
   address: string;
   direction?: "incoming" | "outgoing" | "bidirectional" | "unknown";
   sentence: string;
+  // The lists this address is on.
+  lists: SanctionsListId[];
 };
 
 export type WalletSanctionsScreeningBlock = {
@@ -1847,5 +1855,7 @@ export type WalletSanctionsScreeningBlock = {
   headline: string;
   summary: string;
   matches: WalletSanctionsFinding[];
+  // Lists that should have been checked and could not be.
+  uncheckedLists: SanctionsListId[];
   scamListNote: string;
 };

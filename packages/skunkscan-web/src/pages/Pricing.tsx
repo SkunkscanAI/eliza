@@ -8,7 +8,7 @@ import { Check } from "../components/ui/icons";
 const INCLUDED = [
   "Result colour (green / yellow / red) with a short explanation",
   "Public history: balance, first and last transaction",
-  "US sanctions screen",
+  "US and UK sanctions screen",
   "Full report: first sender, direct connections, recent transactions and what was not checked",
   "Optional free account with saved search history",
 ];

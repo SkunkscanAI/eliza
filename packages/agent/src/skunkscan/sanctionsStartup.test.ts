@@ -21,7 +21,7 @@ import {
 } from "./__fixtures__/fakeBlockchair";
 import { resetBudgetStateForTests } from "./abuse/blockchairBudget";
 import { clearCheckCacheForTests, runGuardedCheck } from "./abuse/checkGuard";
-import { BITCOIN_HEADLINES } from "./analyzers/bitcoinWording";
+import { incompleteHeadline } from "./analyzers/bitcoinWording";
 import { buildTrustCheckCard } from "./analyzers/trustCheckCard";
 import {
   resetDashboardMemoForTests,
@@ -92,7 +92,7 @@ async function ready() {
 describe("sanctions list at startup", () => {
   it("loads when started, and readiness says so", async () => {
     ensureSanctionsRegistryStarted();
-    await vi.waitFor(() => expect(listed()).toBeTruthy());
+    await vi.waitFor(() => expect(getSanctionsStartupState()).toBe("loaded"));
 
     expect(await ready()).toMatchObject({
       status: 200,
@@ -169,19 +169,19 @@ describe("a Bitcoin check while the list is not loaded", () => {
         before.result,
       ).metadata,
     ).toMatchObject({ tier: "yellow" });
-    expect(card.headline).toBe(BITCOIN_HEADLINES.unavailable);
+    expect(card.headline).toBe(incompleteHeadline(["us", "uk"]));
     expect(before.result.complianceScreening?.sanctionsStatus).toBe(
       "not_screened",
     );
     const text = JSON.stringify([before.result, card]);
     expect(text).not.toMatch(
-      /No US sanctions match|Recommendation: allow|action is Allow|checked against \W|SkunkScan Internal Registry/i,
+      /No US (or UK )?sanctions match|Recommendation: allow|action is Allow|checked against \W|SkunkScan Internal Registry/i,
     );
 
     download = "ok";
     resetSanctionsRegistryForTests();
     ensureSanctionsRegistryStarted();
-    await vi.waitFor(() => expect(listed()).toBeTruthy());
+    await vi.waitFor(() => expect(getSanctionsStartupState()).toBe("loaded"));
 
     const after = await check();
     if (after.limited) throw new Error("limited");

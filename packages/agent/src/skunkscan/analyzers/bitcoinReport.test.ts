@@ -14,7 +14,7 @@ import { resetBudgetStateForTests } from "../abuse/blockchairBudget";
 import { resetDashboardMemoForTests, resetMarketPriceCacheForTests } from "../blockchair";
 import {
   ensureSanctionsRegistryStarted,
-  lookupSanctionsRegistry,
+  getSanctionsStartupState,
   resetSanctionsRegistryForTests,
 } from "../exposure/sanctionsRegistry";
 import type { WalletInvestigationResult } from "../types";
@@ -25,8 +25,14 @@ import {
   LISTED_SENDER_HEADLINE,
 } from "./bitcoinReport";
 import { buildTrustCheckCard } from "./trustCheckCard";
-import { BITCOIN_HEADLINES, LISTED_SENDER_NOTE, NO_SCAM_LIST } from "./bitcoinWording";
+import {
+  BITCOIN_HEADLINES,
+  incompleteHeadline,
+  NO_SCAM_LIST,
+} from "./bitcoinWording";
+import { listedSenderNote, matchHeadline } from "./sanctionsListWording";
 
+const LISTED_SENDER_NOTE = listedSenderNote([{} as never]);
 const ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
 const LISTED_SELF = "1CounterpartyXXXXXXXXXXXXXXXUWLpVr";
 // Only ever sends funds to the checked address in the fixture.
@@ -66,9 +72,7 @@ async function report(
   resetSanctionsRegistryForTests();
   if (sanctioned.length > 0) {
     ensureSanctionsRegistryStarted();
-    await vi.waitFor(() =>
-      expect(lookupSanctionsRegistry("bitcoin", sanctioned[0])).toBeTruthy(),
-    );
+    await vi.waitFor(() => expect(getSanctionsStartupState()).toBe("loaded"));
   }
   resetDashboardMemoForTests();
   resetMarketPriceCacheForTests();
@@ -172,7 +176,7 @@ describe("finished Bitcoin report", () => {
     const result = await report(LISTED_SELF, [LISTED_SELF]);
     expectOnlyRealContent(result);
     expect(result.warnings).toEqual(PLAIN_LIMITATIONS);
-    expect(result.executiveVerdict?.headline).toBe(BITCOIN_HEADLINES.match);
+    expect(result.executiveVerdict?.headline).toBe(matchHeadline([{} as never]));
     expect(result.sanctionsScreening?.status).toBe("match");
     expect(result.sanctionsScreening?.matches[0]).toMatchObject({
       matched: "checked_address",
@@ -201,7 +205,7 @@ describe("finished Bitcoin report", () => {
     const result = await report(ADDRESS, []);
     expectOnlyRealContent(result);
     expect(result.sanctionsScreening?.status).toBe("unavailable");
-    expect(result.executiveVerdict?.headline).toBe(BITCOIN_HEADLINES.unavailable);
+    expect(result.executiveVerdict?.headline).toBe(incompleteHeadline(["us", "uk"]));
     expect(result.executiveVerdict?.why).toEqual([result.sanctionsScreening?.summary]);
   });
 

@@ -11,7 +11,10 @@
 import { logger } from "@elizaos/core";
 import { isBitcoinXpub } from "../blockchair";
 import { requireBlockchainConnector } from "../chains/registry";
-import { getSanctionsRegistryStatus } from "../exposure/sanctionsRegistry";
+import {
+  getSanctionsListStatus,
+  sanctionsListsFor,
+} from "../exposure/sanctionsRegistry";
 import type { SupportedChain } from "../types";
 import {
   ensureBudgetLoaded,
@@ -101,11 +104,12 @@ export async function runGuardedCheck<R extends { status?: string }>(input: {
     };
   }
 
-  // A result made before the sanctions list loaded must not be served from the
-  // cache once it has.
-  const unscreened = getSanctionsRegistryStatus().connected
-    ? ""
-    : "|unscreened";
+  // A result made while a sanctions list was missing must not be served from
+  // the cache once it is back, and the other way round.
+  const missing = sanctionsListsFor(chain).filter(
+    (id) => !getSanctionsListStatus(id).connected,
+  );
+  const unscreened = missing.length > 0 ? `|unscreened:${missing.join(",")}` : "";
   const key = `${buildCacheKey(chain, address)}${unscreened}`;
   const lookup = cache.lookup(key);
 

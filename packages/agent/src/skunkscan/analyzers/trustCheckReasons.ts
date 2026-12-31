@@ -1,12 +1,11 @@
-import type { WalletInvestigationResult } from "../types";
+import type { WalletExposureSummary, WalletInvestigationResult } from "../types";
+import { listPhrase } from "./sanctionsListWording";
 
 // The reasons shown under "Why this result?" in the free Bitcoin box. Only
-// real findings: what matched the US OFAC sanctions list, and a pattern alert
+// real findings: what matched the US OFAC or UK sanctions list, and a pattern alert
 // when pattern detection is switched on. Score levels (risk, trust, exposure
 // and the like) are never listed here. No addresses are written into the
 // sentences; they stay in the structured result.
-const ON_LIST = "is on the US OFAC sanctions list";
-
 function plural(count: number, one: string, many: string): string {
   return count === 1 ? one : many;
 }
@@ -20,32 +19,31 @@ export function buildBitcoinReasons(result: WalletInvestigationResult): string[]
     (match) => match.category === "sanctioned" && match.contributesToScore,
   );
 
-  if (matches.some((match) => match.relationship === "self")) {
-    reasons.push(`The address you checked ${ON_LIST}.`);
+  const self = matches.filter((match) => match.relationship === "self");
+  if (self.length > 0) {
+    reasons.push(`The address you checked is on ${listPhrase(self)}.`);
   }
-  if (matches.some((match) => match.relationship === "funder")) {
-    reasons.push(`The address that first sent funds to it ${ON_LIST}.`);
+  const funder = matches.filter((match) => match.relationship === "funder");
+  if (funder.length > 0) {
+    reasons.push(`The address that first sent funds to it is on ${listPhrase(funder)}.`);
   }
 
   const counterparties = matches.filter((match) => match.relationship === "counterparty");
-  const sentTo = counterparties.filter((match) => match.direction === "outgoing").length;
-  const exchanged = counterparties.filter((match) => match.direction === "bidirectional").length;
-  const other = counterparties.length - sentTo - exchanged;
-  if (sentTo > 0) {
-    reasons.push(
-      `It sent funds to ${plural(sentTo, "an address that", `${sentTo} addresses that`)} ${plural(sentTo, ON_LIST, "are on the US OFAC sanctions list")}.`,
-    );
-  }
-  if (exchanged > 0) {
-    reasons.push(
-      `It both sent funds to and received funds from ${plural(exchanged, "an address that", `${exchanged} addresses that`)} ${plural(exchanged, ON_LIST, "are on the US OFAC sanctions list")}.`,
-    );
-  }
-  if (other > 0) {
-    reasons.push(
-      `It dealt with ${plural(other, "an address that", `${other} addresses that`)} ${plural(other, ON_LIST, "are on the US OFAC sanctions list")}.`,
-    );
-  }
+  type Match = WalletExposureSummary["matches"][number];
+  const sentTo = counterparties.filter((match) => match.direction === "outgoing");
+  const exchanged = counterparties.filter((match) => match.direction === "bidirectional");
+  const other = counterparties.filter(
+    (match) => !sentTo.includes(match) && !exchanged.includes(match),
+  );
+  const say = (found: Match[], lead: string) => {
+    if (found.length === 0) return;
+    const who = plural(found.length, "an address that", `${found.length} addresses that`);
+    const is = plural(found.length, "is", "are");
+    reasons.push(`${lead} ${who} ${is} on ${listPhrase(found)}.`);
+  };
+  say(sentTo, "It sent funds to");
+  say(exchanged, "It both sent funds to and received funds from");
+  say(other, "It dealt with");
 
   if (result.patternDetectionRan === true && (result.patternAlerts?.length ?? 0) > 0) {
     reasons.push(

@@ -2,40 +2,49 @@
  * TEXT ONLY, applied after every score, level and colour has been computed.
  *
  * A Bitcoin check reads public history and screens it against the US OFAC
- * sanctions list. SkunkScan has no list of Bitcoin scam, rug-pull or
+ * and UK sanctions lists. SkunkScan has no list of Bitcoin scam, rug-pull or
  * suspicious addresses, so the shared wording about an internal registry and
  * "known scam" exposure is not true for Bitcoin and is replaced here. Other
  * chains are returned untouched.
  */
 import type {
+  SanctionsListId,
   SupportedChain,
   WalletComplianceScreeningSummary,
   WalletExecutiveVerdict,
   WalletExposureSummary,
 } from "../types";
-import { describeConnectedSources } from "./sourceDisclosure";
+import { getSanctionsListStatus } from "../exposure/sanctionsRegistry";
+import {
+  allListsChecked,
+  listCoverage,
+  listedSenderNote,
+  matchHeadline,
+  notCheckedSentence,
+} from "./sanctionsListWording";
+import { describeConnectedSources, ukSanctionsSource } from "./sourceDisclosure";
 
 export const NO_SCAM_LIST = "We do not have a list of Bitcoin scam addresses.";
-// Also sent by itself as the card's listedSenderNote, so the free box can show
-// it clearly.
-export const LISTED_SENDER_NOTE =
-  "An address on the US sanctions list sent funds to this address. This is a link to a sanctioned address, not a finding that this address itself is listed.";
 export const BITCOIN_HEADLINES = {
-  noMatch: `No US sanctions match found. ${NO_SCAM_LIST}`,
-  unavailable: `US sanctions screening was not available for this check. ${NO_SCAM_LIST}`,
-  // A listed address only sent funds here.
-  listedSenderOnly: `${LISTED_SENDER_NOTE} ${NO_SCAM_LIST}`,
-  match:
-    "US sanctions match: this address, or one it dealt with, is on the US sanctions list.",
+  noMatch: `No US or UK sanctions match found. ${NO_SCAM_LIST}`,
 };
+/** Nothing matched, but the named lists could not be checked. */
+export function incompleteHeadline(unchecked: SanctionsListId[]): string {
+  return `${notCheckedSentence(unchecked)} ${NO_SCAM_LIST}`;
+}
 export const BITCOIN_SUGGESTED_ACTION =
   "This is not a sign that the address is safe.";
 
-const NO_MATCH_SENTENCE = "No US sanctions match was found.";
-const NOT_SCREENED_SENTENCE =
-  "US sanctions screening was not available for this check.";
+const NO_MATCH_SENTENCE = "No US or UK sanctions match was found.";
 const INTERNAL = "SkunkScan Internal Registry";
 const OFAC = "OFAC Sanctions List (SDN)";
+const UK = "UK Sanctions List";
+// Every set of names a text written earlier in the pipeline can carry.
+const EARLIER_NAMES = [
+  `${INTERNAL}, ${OFAC} and ${UK}`,
+  `${INTERNAL} and ${OFAC}`,
+  INTERNAL,
+];
 
 type Rewordable = {
   exposure: WalletExposureSummary;
@@ -45,19 +54,24 @@ type Rewordable = {
   intelligenceBrief: { sourcesUsed: string[] };
 };
 
-function bitcoinHeadline(output: Rewordable, screened: boolean): string | null {
+function bitcoinHeadline(
+  output: Rewordable,
+  screened: boolean,
+  unchecked: SanctionsListId[],
+): string | null {
   const { exposure, executiveVerdict } = output;
+  const listed = exposure.matches.filter((m) => m.category === "sanctioned");
   if (executiveVerdict.verdict === "low_risk") {
-    if (exposure.matches.some((m) => m.category === "sanctioned")) {
-      return BITCOIN_HEADLINES.listedSenderOnly;
+    if (listed.length > 0) {
+      return `${listedSenderNote(listed)} ${NO_SCAM_LIST}`;
     }
-    return screened ? BITCOIN_HEADLINES.noMatch : BITCOIN_HEADLINES.unavailable;
+    return screened ? BITCOIN_HEADLINES.noMatch : incompleteHeadline(unchecked);
   }
   if (
     executiveVerdict.verdict === "high_risk" &&
     exposure.hasKnownSanctionedExposure
   ) {
-    return BITCOIN_HEADLINES.match;
+    return matchHeadline(listed.filter((m) => m.contributesToScore));
   }
   return null;
 }
@@ -89,25 +103,34 @@ function replaceStrings(
 export function rewordForBitcoinScope<T extends Rewordable>(
   chain: SupportedChain,
   output: T,
-  listLoadedAtStart = true,
+  // The lists that were loaded and recent when the check began.
+  currentAtStart: readonly SanctionsListId[] = ["us", "uk"],
 ): T {
   if (chain !== "bitcoin") return output;
 
-  const sources = output.complianceScreening.sourcesChecked
-    .filter((s) => s.category !== "internal_registry")
-    .map((s) =>
-      s.category === "sanctions" && !listLoadedAtStart
-        ? { ...s, status: "unavailable" as const }
-        : s,
-    );
-  const screened = sources.some(
-    (s) => s.category === "sanctions" && s.status === "connected",
+  const downAtStart = (["us", "uk"] as const)
+    .filter((id) => !currentAtStart.includes(id))
+    .map((id) => getSanctionsListStatus(id).name);
+  const earlier = output.complianceScreening.sourcesChecked.filter(
+    (s) => s.category !== "internal_registry",
   );
-  const noMatch = screened ? NO_MATCH_SENTENCE : NOT_SCREENED_SENTENCE;
-  // The texts being replaced were written with or without OFAC, depending on
-  // whether it had loaded at that moment.
-  const claimed = [`${INTERNAL} and ${OFAC}`, INTERNAL];
-  const headline = bitcoinHeadline(output, screened);
+  // The UK list sits next to the US one, ahead of the sources not connected yet.
+  const afterUs = earlier.findIndex((s) => s.category === "sanctions") + 1;
+  const sources = [
+    ...earlier.slice(0, afterUs),
+    ukSanctionsSource(),
+    ...earlier.slice(afterUs),
+  ].map((s) =>
+    downAtStart.includes(s.name) ? { ...s, status: "unavailable" as const } : s,
+  );
+  const screened = allListsChecked(chain, sources);
+  const { unchecked } = listCoverage(sources);
+  const notScreenedSentence = notCheckedSentence(unchecked);
+  const noMatch = screened ? NO_MATCH_SENTENCE : notScreenedSentence;
+  // The texts being replaced were written with or without each list, depending
+  // on whether it had loaded at that moment.
+  const claimed = EARLIER_NAMES;
+  const headline = bitcoinHeadline(output, screened, unchecked);
 
   // Whole sentences first: some contain the source names replaced at the end.
   const replacements: Array<readonly [string, string]> = [];
@@ -127,11 +150,11 @@ export function rewordForBitcoinScope<T extends Rewordable>(
       replacements.push(
         [
           `Wallet exposure level is none, checked against ${names}.`,
-          NOT_SCREENED_SENTENCE,
+          notScreenedSentence,
         ],
         [
           `This reflects only ${names}, not a guarantee.`,
-          NOT_SCREENED_SENTENCE,
+          notScreenedSentence,
         ],
         [` and the sources checked against ${names}`, ""],
       );
@@ -152,20 +175,24 @@ export function rewordForBitcoinScope<T extends Rewordable>(
     ],
     [
       "Exposure assessment is based on known registry matches.",
-      "Exposure assessment is based on US sanctions list matches.",
+      "Exposure assessment is based on sanctions list matches.",
     ],
-    ["known exposure match(es)", "US sanctions match(es)"],
-    ["Known exposure indicators reduce", "A US sanctions match reduces"],
-    ["Known Exposure Indicators", "US Sanctions Match"],
+    ["known exposure match(es)", "sanctions match(es)"],
+    ["Known exposure indicators reduce", "A sanctions match reduces"],
+    ["Known Exposure Indicators", "Sanctions Match"],
     [
       "No Known Exposure",
-      screened ? "No US Sanctions Match" : "US Sanctions Screening Unavailable",
+      screened ? "No US or UK Sanctions Match" : "Sanctions Screening Incomplete",
     ],
     ["Static exposure registry was checked.", "Exposure screening was run."],
     ["unlike the internal registry above, ", ""],
     // The evidence record for exposure names its source.
-    ["SkunkScan Exposure Registry", OFAC],
-    ["skunkscan-exposure-registry", "ofac-sanctions-list"],
+    [
+      "SkunkScan Exposure Registry",
+      // Names only the lists that were really checked.
+      describeConnectedSources(sources.filter((s) => s.category === "sanctions")),
+    ],
+    ["skunkscan-exposure-registry", "sanctions-lists"],
   );
   if (!screened) {
     replacements.push(
@@ -173,31 +200,29 @@ export function rewordForBitcoinScope<T extends Rewordable>(
         "Sanctions status: no_match_in_connected_sources.",
         "Sanctions status: not screened.",
       ],
-      ["At least one screening source is connected.", NOT_SCREENED_SENTENCE],
+      ["At least one screening source is connected.", notScreenedSentence],
       [
         "At least one compliance screening source was connected.",
-        NOT_SCREENED_SENTENCE,
+        notScreenedSentence,
       ],
       ["Recommendation: allow.", "Recommendation: check again later."],
       ["The recommended action is Allow.", "Please check again later."],
       [
-        `No compliance-related matches were identified against connected sources (${claimed[0]}).`,
-        NOT_SCREENED_SENTENCE,
-      ],
-      [
         `No compliance-related matches were identified against connected sources (${INTERNAL}, ${OFAC}).`,
-        NOT_SCREENED_SENTENCE,
+        notScreenedSentence,
       ],
       [
         `No compliance-related matches were identified against connected sources (${INTERNAL}).`,
-        NOT_SCREENED_SENTENCE,
+        notScreenedSentence,
       ],
     );
   }
   const rest = describeConnectedSources(sources);
+  // Longest first, so a shorter set never splits a longer one.
   replacements.push(
-    [`${INTERNAL}, ${OFAC}`, rest],
     [claimed[0], rest],
+    [`${INTERNAL}, ${OFAC}`, rest],
+    [claimed[1], rest],
     [INTERNAL, rest],
   );
 

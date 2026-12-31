@@ -14,12 +14,12 @@ const FAQ_ITEMS = [
   {
     question: "Does a green result mean the Bitcoin address is 100% safe?",
     answer:
-      "No. A green result means no US sanctions match was found - it's not a guarantee, and it doesn't cover assets or activity outside what's visible on-chain (funds on an exchange, a different wallet, etc.). Treat it as one real, evidence-based input, not a final verdict.",
+      "No. A green result means no US or UK sanctions match was found - it's not a guarantee, and it doesn't cover assets or activity outside what's visible on-chain (funds on an exchange, a different wallet, etc.). Treat it as one real, evidence-based input, not a final verdict.",
   },
   {
     question: "What does a yellow result mean?",
     answer:
-      "For a Bitcoin address, a yellow result has one of two causes, and the result box says which. The first: an address on the US sanctions list sent funds to it. That is a link to a sanctioned address, not a finding that the address itself is listed. The second: we could not screen the address, usually because the US sanctions list could not be loaded at that moment. The box then says \"Screening unavailable\" - try again a little later. Neither one is a guarantee of safety, and we do not have a list of Bitcoin scam addresses.",
+      "For a Bitcoin address, a yellow result has one of two causes, and the result box says which. The first: an address on the US or UK sanctions list sent funds to it. That is a link to a sanctioned address, not a finding that the address itself is listed. The second: we could not complete the screening, usually because one of the sanctions lists could not be loaded. The box then says \"Screening incomplete\" - try again a little later. Neither one is a guarantee of safety, and we do not have a list of Bitcoin scam addresses.",
   },
   {
     question: "Does checking a Bitcoin address cost anything?",
@@ -38,7 +38,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you check sanctions lists?",
     answer:
-      "Yes, partially. We keep a copy of the US Treasury's OFAC sanctions list on our own server and check Bitcoin addresses against it. If the list can't be loaded, the result says \"Screening unavailable\" instead of \"No sanctions match.\" EU, UK, and UN sanctions lists are not checked - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
+      "Yes, partially. We keep copies of the US Treasury's OFAC sanctions list and of the Bitcoin addresses on the UK Sanctions List on our own server and check Bitcoin addresses against them. If either list can't be loaded, a result with no match says \"Screening incomplete\" instead of \"No sanctions match.\" EU and UN sanctions lists are not checked - see How It Works for exactly why. A \"no match\" result means \"not found on the US and UK lists we checked,\" not \"cleared by every sanctions authority.\"",
   },
 ];
 

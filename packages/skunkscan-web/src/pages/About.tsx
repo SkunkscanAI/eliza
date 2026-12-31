@@ -4,7 +4,7 @@ import { Button } from "../components/ui/button";
 const PRINCIPLES = [
   {
     title: "Real evidence, not vibes",
-    body: "Every fact shown can be traced to a transaction, a balance or the sanctions list.",
+    body: "Every fact shown can be traced to a transaction, a balance or a sanctions list.",
   },
   {
     title: "Missing data is named",
@@ -16,7 +16,7 @@ const PRINCIPLES = [
   },
   {
     title: "You are told what isn't covered",
-    body: "Some things are not covered, and we say which. Bitcoin has no tokens the way some other networks do, so some parts of a report do not apply. We keep our own copy of the US Treasury's OFAC sanctions list, but we do not check EU, UK or UN sanctions lists, or news reports. It is better that you know where our checks stop than assume that silence means \"nothing to worry about.\"",
+    body: "Some things are not covered, and we say which. Bitcoin has no tokens the way some other networks do, so some parts of a report do not apply. We keep our own copy of the US Treasury's OFAC sanctions list and of the Bitcoin addresses on the UK Sanctions List, but we do not check EU or UN sanctions lists, or news reports. It is better that you know where our checks stop than assume that silence means \"nothing to worry about.\"",
   },
 ];
 

@@ -8,7 +8,7 @@ const PIPELINE_STEPS = [
   },
   {
     title: "We screen it",
-    body: "We check these against the US sanctions list: the address; in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it; and the largest sender in its first transaction.",
+    body: "We check these against the US and UK sanctions lists: the address; in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it; and the largest sender in its first transaction.",
   },
   {
     title: "We give you a straight answer, and say what we could not check",
@@ -32,7 +32,7 @@ const CHAIN_COVERAGE = [
 
 const HONEST_LIMITS = [
   "We read only the newest 100 transactions in detail. If the first transaction is older than those, we read it only to check who sent to it, and that sender usually does not appear in the Relationships list. Sanctions links in other transactions can be missed.",
-  "Compliance screening: a Bitcoin check reads the address's public history on the blockchain and screens it against the US Treasury's OFAC list (self-hosted, refreshed roughly every 12 hours). We do not have a list of Bitcoin scam addresses, so a scam address that is not on that list will not be flagged. EU, UK, and UN sanctions lists are not checked - EU and UK do designate some crypto addresses, but not in a free, reliably structured form we could self-host the way OFAC's is; UN doesn't appear to publish crypto addresses at all. We do not check news reports. We say this exactly, not in a way that implies broader coverage than we actually have.",
+  "Compliance screening: a Bitcoin check reads the address's public history on the blockchain and screens it against the US Treasury's OFAC list and the UK Sanctions List (our own copies, refreshed roughly every 12 hours). We do not have a list of Bitcoin scam addresses, so a scam address that is not on those lists will not be flagged. The UK list writes Bitcoin addresses in free text, so one written in an unusual way could be missed. EU and UN sanctions lists are not checked. We do not check news reports. We say this exactly, not in a way that implies broader coverage than we actually have.",
   "If something could not be checked, we say so.",
 ];
 

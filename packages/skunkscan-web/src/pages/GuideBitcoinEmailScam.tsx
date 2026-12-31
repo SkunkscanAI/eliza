@@ -140,8 +140,8 @@ export function GuideBitcoinEmailScam() {
         <LegalSection title="Run a SkunkScan check on the address">
           <p>
             Paste the Bitcoin address from the email into <SkunkScanLink />. It reads the
-            address's public history on the Bitcoin network and screens it against a US
-            sanctions list. It is free to try, and you do not need to connect
+            address's public history on the Bitcoin network and screens it against US and
+            UK sanctions lists. It is free to try, and you do not need to connect
             a wallet.
           </p>
           <p>Two things to keep in mind:</p>
@@ -152,7 +152,7 @@ export function GuideBitcoinEmailScam() {
             </li>
             <li>
               Do not pay, whatever the result. Green only means the address did not match a US
-              sanctions list. SkunkScan does not have a list of Bitcoin scam addresses, so an
+              or UK sanctions list. SkunkScan does not have a list of Bitcoin scam addresses, so an
               address from a scam email can easily come back green.
             </li>
           </ul>
@@ -222,7 +222,7 @@ export function GuideBitcoinEmailScam() {
           </p>
           <p>
             <strong>If a check says green, can I relax?</strong> No. Green only means the
-            address is not on a US sanctions list. It does not mean the email is genuine. Do not
+            address is not on a US or UK sanctions list. It does not mean the email is genuine. Do not
             pay either way.
           </p>
         </LegalSection>

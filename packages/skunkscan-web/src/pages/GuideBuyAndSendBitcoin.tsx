@@ -101,8 +101,8 @@ export function GuideBuyAndSendBitcoin() {
             </li>
             <li>
               Run a <SkunkScanLink /> check on the address. Paste it into <SkunkScanLink />. It
-              reads the address's public history on the Bitcoin network and screens it against a
-              US sanctions list. It is free to try, and you do not
+              reads the address's public history on the Bitcoin network and screens it against US
+              and UK sanctions lists. It is free to try, and you do not
               need to connect a wallet.
             </li>
           </ol>
@@ -115,7 +115,7 @@ export function GuideBuyAndSendBitcoin() {
             <li>
               A check shows what happened on the network, not who is behind it, and SkunkScan
               does not have a list of Bitcoin scam addresses. A green result means only "no US
-              sanctions match". It is not a guarantee, so use it together with the other steps,
+              or UK sanctions match". It is not a guarantee, so use it together with the other steps,
               not instead of them.
             </li>
           </ul>
@@ -167,7 +167,7 @@ export function GuideBuyAndSendBitcoin() {
           </p>
           <p>
             <strong>If the result is green, can I relax?</strong> No. Green only means the
-            address did not match a US sanctions list. Keep following the steps above, especially
+            address did not match a US or UK sanctions list. Keep following the steps above, especially
             for large amounts.
           </p>
         </LegalSection>

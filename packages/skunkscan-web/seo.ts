@@ -12,7 +12,7 @@ const HOME = {
   path: "/",
   title: "Check a Bitcoin Address Before You Send - SkunkScan",
   description:
-    "Check a Bitcoin address's public history and screen it against a US sanctions list before you send - an estimate, not a guarantee.",
+    "Check a Bitcoin address's public history and screen it against US and UK sanctions lists before you send - an estimate, not a guarantee.",
 };
 
 // Public pages only: these are indexed and listed in sitemap.xml. Anything not
@@ -24,7 +24,7 @@ const PAGES = [
     path: "/check",
     title: "Free Bitcoin Address Check - SkunkScan",
     description:
-      "Paste a Bitcoin address to see its public history and screen it against a US sanctions list - a free estimate, not a guarantee.",
+      "Paste a Bitcoin address to see its public history and screen it against US and UK sanctions lists - a free estimate, not a guarantee.",
   },
   {
     path: "/pricing",
@@ -46,7 +46,7 @@ const PAGES = [
   {
     path: "/faq",
     title: "Frequently asked questions — SkunkScan",
-    description: "Frequently asked questions about SkunkScan: public Bitcoin address history facts and a US sanctions screen.",
+    description: "Frequently asked questions about SkunkScan: public Bitcoin address history facts and a US and UK sanctions screen.",
   },
   {
     path: "/contact",

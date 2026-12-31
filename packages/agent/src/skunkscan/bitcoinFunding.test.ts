@@ -35,7 +35,7 @@ import {
 import { bitcoinBlockchainConnector } from "./chains/bitcoin";
 import {
   ensureSanctionsRegistryStarted,
-  lookupSanctionsRegistry,
+  getSanctionsStartupState,
 } from "./exposure/sanctionsRegistry";
 import { investigateWallet } from "./wallet";
 
@@ -97,9 +97,7 @@ beforeAll(async () => {
     createFakeBlockchair([], { sanctioned: [SANCTIONED_SENDER] }).fetch,
   );
   ensureSanctionsRegistryStarted();
-  await vi.waitFor(() =>
-    expect(lookupSanctionsRegistry("bitcoin", SANCTIONED_SENDER)).toBeTruthy(),
-  );
+  await vi.waitFor(() => expect(getSanctionsStartupState()).toBe("loaded"));
   vi.unstubAllGlobals();
 });
 

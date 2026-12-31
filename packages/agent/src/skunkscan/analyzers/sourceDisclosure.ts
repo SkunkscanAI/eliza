@@ -1,5 +1,5 @@
 import { WalletComplianceScreeningSource } from "../types";
-import { getSanctionsRegistryStatus } from "../exposure/sanctionsRegistry";
+import { getSanctionsListStatus } from "../exposure/sanctionsRegistry";
 
 // The wallet-independent "what sources exist, and are they connected right
 // now" list - moved here from compliance.ts so exposure.ts/trust.ts/risk.ts
@@ -11,7 +11,7 @@ import { getSanctionsRegistryStatus } from "../exposure/sanctionsRegistry";
 // wallet-specific matches on top - same fields, same values, single place
 // the source list itself is defined.
 export function getSystemSourcesChecked(): WalletComplianceScreeningSource[] {
-  const sanctionsRegistryStatus = getSanctionsRegistryStatus();
+  const sanctionsRegistryStatus = getSanctionsListStatus("us");
 
   return [
     {
@@ -30,14 +30,9 @@ export function getSystemSourcesChecked(): WalletComplianceScreeningSource[] {
       name: "OFAC Sanctions List (SDN)",
       category: "sanctions",
       status: sanctionsRegistryStatus.connected ? "connected" : "unavailable",
-      // Deliberately OFAC only, not "OFAC, EU, UK, UN" - investigated
-      // directly and confirmed EU/UK do not publish crypto addresses in a
-      // free, reliably-structured form (EU: no consistent structured
-      // field, not even modeled by OpenSanctions' own multi-source
-      // aggregator; UK: addresses appear only in free-text fields, not a
-      // structured one) and UN does not appear to publish crypto addresses
-      // in any form. Overstating coverage here would be the same class of
-      // dishonesty already fixed elsewhere in this compliance pipeline.
+      // The UK list is Bitcoin only, so it is added for Bitcoin results by
+      // bitcoinWording.ts (ukSanctionsSource below) rather than listed here
+      // for every chain. EU and UN are not loaded.
       coverage: [
         "US Treasury OFAC Specially Designated Nationals (SDN) list",
         "Bitcoin, Ethereum, BNB Chain, and Solana addresses directly",
@@ -48,7 +43,7 @@ export function getSystemSourcesChecked(): WalletComplianceScreeningSource[] {
         sanctionsRegistryStatus.connected
           ? "Self-hosted from 0xB10C/ofac-sanctioned-digital-currency-addresses (MIT), refreshed periodically from the OFAC SDN list."
           : "The OFAC sanctions list has not loaded successfully yet - sanctions screening is temporarily unavailable, not confirmed clean.",
-        "EU, UK, and UN sanctions lists are not connected: EU and UK do designate some crypto addresses, but not in a free, reliably-structured form suitable for self-hosting; UN does not appear to publish crypto addresses at all. Broader sanctions coverage would require a commercial provider that has done this linking work itself.",
+        "EU and UN sanctions lists are not connected. The UK Sanctions List is checked for Bitcoin addresses only.",
         "Only self, funding-wallet, and in-sample counterparty matches are checked against this list - unlike the internal registry above, sanctioned-address exposure is not backed by the reverse transaction-history index, since scanning 1,000+ addresses' full history is not feasible the way it is for a small hand-curated list.",
       ],
     },
@@ -65,6 +60,26 @@ export function getSystemSourcesChecked(): WalletComplianceScreeningSource[] {
       notes: ["External provider integration planned."],
     },
   ];
+}
+
+// Added to Bitcoin results only.
+export function ukSanctionsSource(): WalletComplianceScreeningSource {
+  const status = getSanctionsListStatus("uk");
+  return {
+    name: status.name,
+    category: "sanctions",
+    status: status.connected ? "connected" : "unavailable",
+    coverage: [
+      "UK Sanctions List, published by the UK Government",
+      "Bitcoin addresses written in the free text of the list",
+    ],
+    lastUpdatedAt: status.lastUpdatedAt,
+    notes: [
+      status.connected
+        ? "Read from the official UK Sanctions List on GOV.UK."
+        : "The UK Sanctions List has not been loaded recently - it was not fully checked, not confirmed clean.",
+    ],
+  };
 }
 
 // Single source of truth for "what did we actually check" scope text, so

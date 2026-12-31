@@ -1,6 +1,11 @@
 import { logger } from "@elizaos/core";
-import { isEvmChain, SupportedChain } from "../types";
+import { isEvmChain, type SanctionsListId, SupportedChain } from "../types";
 import { ExposureRegistryEntry } from "./staticRegistry";
+import {
+  readUkSanctionsList,
+  UK_SANCTIONS_LIST_URL,
+  type UkBitcoinAddresses,
+} from "./ukSanctionsList";
 
 // Source: 0xB10C/ofac-sanctioned-digital-currency-addresses (MIT license),
 // a nightly-regenerated extraction of the US Treasury OFAC SDN list's
@@ -10,28 +15,10 @@ import { ExposureRegistryEntry } from "./staticRegistry";
 // the README), and confirmed actively maintained (recent automated
 // "Automatically updated lists" commits on `lists`, not a dead snapshot).
 //
-// Deliberately EU/UK/UN are NOT included here, investigated the same way:
-// - EU has published a handful of real crypto addresses in specific
-//   sanctions packages (e.g. six Garantex wallets in the 16th Russia
-//   package), but not through a consistently structured field - even
-//   OpenSanctions, a dedicated multi-source sanctions aggregator that has
-//   ingested the EU consolidated list for years, does not model EU-sourced
-//   crypto wallets via its own CryptoWallet schema (only US OFAC, Israel's
-//   NBCTF, Japan's MOF, and UK's OFSI are structurally modeled there).
-// - UK's OFSI list does designate crypto addresses, but only inside
-//   free-text "other information"/statement-of-reasons fields, not a
-//   structured field - reliably extracting them would mean regex-matching
-//   address-shaped substrings out of prose (real false-positive/negative
-//   risk), a fundamentally weaker approach than OFAC's dedicated
-//   "Digital Currency Address - <asset>" feature type. No existing free,
-//   actively-maintained extractor (the UK equivalent of 0xB10C's OFAC
-//   tool) was found.
-// - UN sanctions lists do not appear to publish cryptocurrency addresses
-//   in any form, structured or free-text - there is nothing to extract.
-// None of the three currently meet the bar this OFAC source does (free,
-// self-hostable, actively maintained, structured address data) - flagged
-// honestly in compliance.ts's sourcesChecked rather than silently
-// pretending broader coverage than this actually provides.
+// The UK Sanctions List is the second list here, for Bitcoin only (see
+// ukSanctionsList.ts). EU and UN are not loaded: the EU list has a few Bitcoin
+// addresses in free text and is not connected yet, and the UN list held no
+// Bitcoin addresses when it was checked in December 2026.
 
 const OFAC_LIST_BASE_URL =
   "https://raw.githubusercontent.com/0xB10C/ofac-sanctioned-digital-currency-addresses/lists";
@@ -54,21 +41,23 @@ const CHAIN_ASSET_CODES: Partial<Record<SupportedChain, string>> = {
 // Comfortably inside the upstream nightly (0 UTC) cadence without hammering
 // GitHub's raw content host - a few hours of staleness on a government list
 // that itself only updates once a day is a reasonable, disclosed tradeoff
-// (see lastUpdatedAt surfaced via getSanctionsRegistryStatus below), not a
+// (see lastUpdatedAt surfaced via getSanctionsListStatus below), not a
 // silent gap.
 const REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
 
-// One download attempt (all files together) is abandoned after this long, and a
-// failed attempt is retried after RETRY_INTERVAL_MS.
-const DOWNLOAD_TIMEOUT_MS = 20 * 1000;
+// One download attempt of one list is abandoned after this long, and a failed
+// attempt is retried after RETRY_INTERVAL_MS. The UK file is much larger.
+const US_DOWNLOAD_TIMEOUT_MS = 20 * 1000;
+const UK_DOWNLOAD_TIMEOUT_MS = 60 * 1000;
 const RETRY_INTERVAL_MS = 60 * 1000;
+// A list not refreshed for longer than this no longer counts as checked. Its
+// addresses still match; only "no match" stops being claimed.
+export const MAX_LIST_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 // How long readiness waits for the first load before giving up on waiting.
 export const SANCTIONS_STARTUP_LIMIT_MS = 20 * 1000;
 
-let registryByChain: Partial<Record<SupportedChain, ReadonlySet<string>>> = {};
-let lastSuccessfulRefreshAt: number | null = null;
-let startedAt: number | null = null;
-let timers: Array<ReturnType<typeof setTimeout>> = [];
+let usByChain: Partial<Record<SupportedChain, ReadonlySet<string>>> = {};
+let ukAddresses: UkBitcoinAddresses = new Map();
 
 async function fetchAssetList(
   assetCode: string,
@@ -93,7 +82,7 @@ async function fetchAssetList(
     .filter(Boolean);
 }
 
-async function refreshSanctionsRegistry(signal: AbortSignal): Promise<void> {
+async function loadUsList(signal: AbortSignal): Promise<void> {
   // Fetch each distinct asset code once (ETH is reused for both ethereum
   // and base) rather than once per chain - halves the real request count.
   const distinctAssetCodes = Array.from(
@@ -136,42 +125,89 @@ async function refreshSanctionsRegistry(signal: AbortSignal): Promise<void> {
     );
   }
 
-  registryByChain = nextRegistry;
-  lastSuccessfulRefreshAt = Date.now();
+  usByChain = nextRegistry;
 }
 
-function later(work: () => void, delayMs: number): void {
-  const timer = setTimeout(work, delayMs);
-  // Don't keep the process alive solely for this timer.
-  timer.unref?.();
-  timers.push(timer);
+async function loadUkList(signal: AbortSignal): Promise<void> {
+  const response = await fetch(UK_SANCTIONS_LIST_URL, { signal });
+  if (!response.ok || !response.body) {
+    throw new Error(`UK Sanctions List fetch failed: HTTP ${response.status}`);
+  }
+  // Replaced only when the whole file has passed its checks.
+  ukAddresses = await readUkSanctionsList(response.body);
 }
+
+type SanctionsList = {
+  id: SanctionsListId;
+  name: string;
+  timeoutMs: number;
+  load: (signal: AbortSignal) => Promise<void>;
+  lastSuccessfulRefreshAt: number | null;
+  timer: ReturnType<typeof setTimeout> | null;
+};
+
+// In loading order.
+const LISTS: SanctionsList[] = [
+  {
+    id: "us",
+    name: "OFAC Sanctions List (SDN)",
+    timeoutMs: US_DOWNLOAD_TIMEOUT_MS,
+    load: loadUsList,
+    lastSuccessfulRefreshAt: null,
+    timer: null,
+  },
+  {
+    id: "uk",
+    name: "UK Sanctions List",
+    timeoutMs: UK_DOWNLOAD_TIMEOUT_MS,
+    load: loadUkList,
+    lastSuccessfulRefreshAt: null,
+    timer: null,
+  },
+];
+
+let startedAt: number | null = null;
+// Lists are loaded one at a time, to keep memory use down.
+let queue: Promise<void> = Promise.resolve();
+// Goes up when tests reset, so an attempt still running stops counting.
+let generation = 0;
 
 // One attempt, then schedules the next: 12 hours after a success, a minute
-// after a failure. A failed attempt leaves the last good list in place.
-async function refreshAndSchedule(): Promise<void> {
+// after a failure. A failed attempt leaves the last good copy in place.
+async function refreshAndSchedule(list: SanctionsList, from: number): Promise<void> {
   const controller = new AbortController();
   const timeout = setTimeout(
-    () => controller.abort(new Error("OFAC sanctions list download timed out")),
-    DOWNLOAD_TIMEOUT_MS,
+    () => controller.abort(new Error(`${list.name} download timed out`)),
+    list.timeoutMs,
   );
   timeout.unref?.();
   let delayMs = REFRESH_INTERVAL_MS;
   try {
-    await refreshSanctionsRegistry(controller.signal);
+    await list.load(controller.signal);
+    if (from !== generation) return;
+    list.lastSuccessfulRefreshAt = Date.now();
   } catch (error) {
+    if (from !== generation) return;
     delayMs = RETRY_INTERVAL_MS;
     logger.error(
-      { error: error instanceof Error ? error.message : String(error) },
-      lastSuccessfulRefreshAt === null
+      { list: list.id, error: error instanceof Error ? error.message : String(error) },
+      list.lastSuccessfulRefreshAt === null
         ? "[sanctionsRegistry] sanctions list not loaded yet - retrying in 1 minute"
         : "[sanctionsRegistry] sanctions list refresh failed - keeping the last good list, retrying in 1 minute",
     );
   } finally {
     clearTimeout(timeout);
   }
-  timers = [];
-  later(() => void refreshAndSchedule(), delayMs);
+  list.timer = setTimeout(() => enqueue(list), delayMs);
+  // Don't keep the process alive solely for this timer.
+  list.timer.unref?.();
+}
+
+function enqueue(list: SanctionsList): void {
+  const from = generation;
+  queue = queue.then(() =>
+    from === generation ? refreshAndSchedule(list, from) : undefined,
+  );
 }
 
 // Idempotent. Called when the API server starts; never blocks and never throws.
@@ -180,16 +216,16 @@ export function ensureSanctionsRegistryStarted(): void {
     return;
   }
   startedAt = Date.now();
-  void refreshAndSchedule();
+  for (const list of LISTS) enqueue(list);
 }
 
-// Whether readiness should stop waiting: the list has loaded, or the startup
-// time limit has passed without it.
+// Whether readiness should stop waiting: every list has loaded, or the startup
+// time limit has passed without one of them.
 export function getSanctionsStartupState():
   | "loaded"
   | "loading"
   | "not_loaded" {
-  if (lastSuccessfulRefreshAt !== null) return "loaded";
+  if (LISTS.every((list) => list.lastSuccessfulRefreshAt !== null)) return "loaded";
   if (
     startedAt === null ||
     Date.now() - startedAt < SANCTIONS_STARTUP_LIMIT_MS
@@ -199,13 +235,23 @@ export function getSanctionsStartupState():
   return "not_loaded";
 }
 
-/** Test helper: forget the list and stop its timers. */
+/** Test helper: forget the lists and stop their timers. */
 export function resetSanctionsRegistryForTests(): void {
-  for (const timer of timers) clearTimeout(timer);
-  timers = [];
+  generation++;
+  queue = Promise.resolve();
+  for (const list of LISTS) {
+    if (list.timer) clearTimeout(list.timer);
+    list.timer = null;
+    list.lastSuccessfulRefreshAt = null;
+  }
   startedAt = null;
-  registryByChain = {};
-  lastSuccessfulRefreshAt = null;
+  usByChain = {};
+  ukAddresses = new Map();
+}
+
+/** The lists that cover a chain. The UK list is read for Bitcoin only. */
+export function sanctionsListsFor(chain: SupportedChain): SanctionsListId[] {
+  return chain === "bitcoin" ? ["us", "uk"] : ["us"];
 }
 
 export function lookupSanctionsRegistry(
@@ -216,21 +262,21 @@ export function lookupSanctionsRegistry(
     return null;
   }
 
-  const list = registryByChain[chain];
-
-  if (!list) {
-    return null;
-  }
-
   const normalizedAddress = isEvmChain(chain) ? address.toLowerCase() : address;
+  const onUs = usByChain[chain]?.has(normalizedAddress) ?? false;
+  const ukParties =
+    chain === "bitcoin" ? ukAddresses.get(normalizedAddress) : undefined;
 
-  if (!list.has(normalizedAddress)) {
+  const found = LISTS.filter((list) => (list.id === "us" ? onUs : ukParties));
+  if (found.length === 0) {
     return null;
   }
 
   return {
     address: normalizedAddress,
-    label: "OFAC Sanctions List (SDN)",
+    label: found.map((list) => list.name).join(" and "),
+    sanctionsLists: found.map((list) => list.id),
+    ...(ukParties ? { listedParties: [...ukParties] } : {}),
     category: "sanctioned",
     confidence: "high",
     source: "external_provider",
@@ -242,18 +288,19 @@ export function lookupSanctionsRegistry(
   };
 }
 
-// Read by compliance.ts to decide the real "Sanctions Provider"
-// sourcesChecked status (connected vs. unavailable) and to surface a real
-// lastUpdatedAt instead of the previous hardcoded null - never claims
-// "connected" if no successful load has ever completed.
-export function getSanctionsRegistryStatus(): {
+// Read by sourceDisclosure.ts and others to decide whether a list counts as
+// checked. "connected" means loaded and recent enough, never merely "loaded
+// once".
+export function getSanctionsListStatus(id: SanctionsListId): {
+  name: string;
   connected: boolean;
   lastUpdatedAt: string | null;
 } {
+  const list = LISTS.find((entry) => entry.id === id) as SanctionsList;
+  const at = list.lastSuccessfulRefreshAt;
   return {
-    connected: lastSuccessfulRefreshAt !== null,
-    lastUpdatedAt: lastSuccessfulRefreshAt
-      ? new Date(lastSuccessfulRefreshAt).toISOString()
-      : null,
+    name: list.name,
+    connected: at !== null && Date.now() - at <= MAX_LIST_AGE_MS,
+    lastUpdatedAt: at ? new Date(at).toISOString() : null,
   };
 }

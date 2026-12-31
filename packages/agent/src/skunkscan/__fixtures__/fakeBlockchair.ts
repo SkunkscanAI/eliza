@@ -16,6 +16,26 @@ const COUNTERPARTIES = [
   "1NDyJtNTjmwk5xPNhjgAMu4HDHigtobu1s",
 ];
 
+/** Real-format addresses that no fake wallet deals with unless a test says so. */
+export const UK_FILLER_ADDRESSES = [
+  "1F1tAaz5x1HUXrCNLbtMDqcw6o5GNn4xqX",
+  "1Q2TWHE3GMdB6BZKafqwxXtWAWgFt5Jvm3",
+];
+
+/** The parts of the UK Sanctions List XML that are read. */
+export function fakeUkList(
+  addresses: string[],
+  { entries = 3000 }: { entries?: number } = {},
+): string {
+  const entry = (name: string, other: string) =>
+    `<Designation><UniqueID>TST</UniqueID><Names><Name><Name6>${name}</Name6><NameType>Primary Name</NameType></Name></Names><OtherInformation>${other}</OtherInformation></Designation>`;
+  const listed = [...UK_FILLER_ADDRESSES, ...addresses].map((address, index) =>
+    entry(`FIXTURE PARTY ${index + 1}`, `Digital Currency Address: XBT ${address}`),
+  );
+  const filler = Array.from({ length: entries }, () => entry("FILLER", "No wallet."));
+  return `<?xml version="1.0"?><Designations>${[...listed, ...filler].join("")}</Designations>`;
+}
+
 export type FakeWallet = {
   address: string;
   total: number;
@@ -71,6 +91,10 @@ export function createFakeBlockchair(
     sanctioned?: string[];
     requestCost?: number;
     failOffsetCalls?: boolean;
+    /** Extra Bitcoin addresses on the UK list. */
+    ukSanctioned?: string[];
+    /** The UK list download: its XML, or "fail". */
+    ukList?: string;
     /** Which batch detail calls fail, counting from 0. */
     failBatches?: number[];
     realFetch?: typeof fetch;
@@ -83,6 +107,11 @@ export function createFakeBlockchair(
 
   const fetchImpl = async (input: unknown): Promise<Response> => {
     const url = new URL(String(input));
+    if (url.hostname === "sanctionslist.fcdo.gov.uk") {
+      return options.ukList === "fail"
+        ? new Response("", { status: 500 })
+        : new Response(options.ukList ?? fakeUkList(options.ukSanctioned ?? []));
+    }
     if (url.hostname !== "api.blockchair.com") {
       // The OFAC address list download.
       return /XBT/.test(url.pathname)
