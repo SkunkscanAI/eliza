@@ -7,6 +7,7 @@ import { ArrowRight, ChevronDown, ShieldCheck } from "./ui/icons";
 import { cn } from "../lib/utils";
 import { API_BASE_URL } from "../lib/api";
 import { readLimitNotice, type LimitNotice } from "../lib/limitNotice";
+import { transactionsSentence } from "../lib/transactionCounts";
 import { LimitNoticeBox } from "./LimitNoticeBox";
 import { CHAIN_LABEL, ENABLED_CHAINS, SupportedChain } from "../lib/chains";
 
@@ -89,13 +90,6 @@ const TIER_STYLE: Record<TrustCheckTier, { label: string; border: string; bg: st
   },
 };
 
-function transactionsCaption(looked: number, limit: number): string {
-  const count = looked.toLocaleString("en-US");
-  if (looked >= limit) return `Looked at the latest ${count} transactions, the most we read.`;
-  const noun = looked === 1 ? "transaction" : "transactions";
-  return `Looked at the latest ${count} ${noun} (we read at most ${limit.toLocaleString("en-US")}).`;
-}
-
 function leadsWithFacts(card: TrustCheckCard): boolean {
   return card.tier !== "red" && card.facts !== undefined;
 }
@@ -129,7 +123,7 @@ function LeadingFacts({ facts }: { facts: TrustCheckFacts }) {
       </dl>
       {facts.transactionsLooked !== undefined && facts.transactionReadLimit !== undefined && (
         <p className="mt-3 text-sm text-ink-200">
-          {transactionsCaption(facts.transactionsLooked, facts.transactionReadLimit)}
+          {transactionsSentence(facts.transactionsLooked, facts.transactionReadLimit)}
         </p>
       )}
     </div>
@@ -397,7 +391,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
               {card.facts.transactionsLooked !== undefined &&
                 card.facts.transactionReadLimit !== undefined && (
                   <p className="mt-2 text-xs text-ink-400">
-                    {transactionsCaption(
+                    {transactionsSentence(
                       card.facts.transactionsLooked,
                       card.facts.transactionReadLimit,
                     )}

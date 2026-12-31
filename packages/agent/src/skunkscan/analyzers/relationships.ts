@@ -521,7 +521,7 @@ export function analyzeWalletRelationships(
           ...(chain === "bitcoin"
             ? [
                 "Connections are based on the Bitcoin payments we found going into and out of this wallet.",
-                `We read up to ${BITCOIN_TRANSACTION_DETAIL_LIMIT} of the newest transactions and the first one, so this may not be the whole history.`,
+                `We read up to ${BITCOIN_TRANSACTION_DETAIL_LIMIT} of the newest transactions in detail, so this may not be the whole history. If the first transaction is older than those, we read it only to check who sent to it, and that sender usually does not appear in the Relationships list.`,
               ]
             : [
                 "Relationships were derived from funding, native-transfer, and token-transfer evidence.",

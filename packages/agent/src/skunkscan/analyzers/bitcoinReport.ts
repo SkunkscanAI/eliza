@@ -3,7 +3,10 @@
  * plain words. It changes only the report's text and evidence list - never the
  * scores, the verdict or the matches - and leaves other chains untouched.
  */
-import { BITCOIN_TRANSACTION_DETAIL_LIMIT } from "../limits";
+import {
+  BITCOIN_TRANSACTION_DETAIL_LIMIT,
+  BITCOIN_TRANSACTION_LIST_LIMIT,
+} from "../limits";
 import type {
   WalletEvidenceRecord,
   WalletInvestigationResult,
@@ -16,7 +19,7 @@ import { buildBitcoinReasons } from "./trustCheckReasons";
 export const LISTED_SENDER_HEADLINE = "Received funds from a listed address";
 
 export const BITCOIN_LIMITATIONS: readonly string[] = [
-  `We look in detail at only the newest ${BITCOIN_TRANSACTION_DETAIL_LIMIT} transactions, plus the very first one. Sanctions links in other transactions can be missed.`,
+  `We read only the newest ${BITCOIN_TRANSACTION_DETAIL_LIMIT} transactions in detail. If the first transaction is older than those, we read it only to check who sent to it, and that sender usually does not appear in the Relationships list. Sanctions links in other transactions can be missed.`,
   "When a transaction has several senders, we record only the one that sent the most. A listed address that sent less would be missed.",
   "When money is sent out, we cannot always tell a payment from change going back to the owner.",
   "We check direct links only, not money that passed through other addresses first.",
@@ -26,7 +29,7 @@ export const BITCOIN_LIMITATIONS: readonly string[] = [
 ];
 
 const NO_MATCH =
-  "No US sanctions match was found for this address, its first sender or the addresses it dealt with.";
+  "No US sanctions match was found. We checked this address and, in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it. We also checked the largest sender in its first transaction, if there was one.";
 const UNAVAILABLE = "US sanctions screening was not available for this check.";
 const ON_LIST = "on the US OFAC sanctions list.";
 
@@ -111,6 +114,17 @@ export function buildSanctionsScreening(
   return { status, headline, summary, matches, scamListNote: NO_SCAM_LIST };
 }
 
+function transactionsFact(listed: number): string {
+  if (listed === 0) return "We found no transactions to list.";
+  if (listed === 1) return "We listed your 1 transaction and read it in detail.";
+  const count = listed.toLocaleString("en-US");
+  const which =
+    listed >= BITCOIN_TRANSACTION_LIST_LIMIT ? `your latest ${count}` : `your ${count}`;
+  return listed <= BITCOIN_TRANSACTION_DETAIL_LIMIT
+    ? `We listed ${which} transactions and read all of them in detail.`
+    : `We listed ${which} transactions and read the newest ${BITCOIN_TRANSACTION_DETAIL_LIMIT} in detail.`;
+}
+
 function realEvidenceRecords(
   result: WalletInvestigationResult,
   screening: WalletSanctionsScreeningBlock,
@@ -123,7 +137,7 @@ function realEvidenceRecords(
   const lastDay = day(result.activity?.lastActiveAt);
 
   const facts: Record<string, string> = {
-    "activity-summary": `We read ${result.activity?.recentTransactionCount ?? 0} transaction(s) for this address.`,
+    "activity-summary": transactionsFact(result.activity?.recentTransactionCount ?? 0),
     "wallet-age": firstDay
       ? `The first known transaction was on ${firstDay}.`
       : "The first transaction could not be determined.",
