@@ -129,6 +129,15 @@ export function Report() {
   return <ReportView chain={chain} address={address} report={report} />;
 }
 
+// "kind" is what the uncounted addresses are: on Bitcoin only exchanges are
+// recognised.
+function relationshipSummary(counted: number, recognised: number, kind: string) {
+  const main = `${counted} ${counted === 1 ? "address" : "addresses"} counted`;
+  if (recognised === 0) return main;
+  const rest = recognised === 1 ? "address is" : "addresses are";
+  return `${main} (${recognised} recognised ${kind} ${rest} shown but not counted)`;
+}
+
 // The report itself, separate from loading it, so tests/ can render it.
 // Bitcoin shows only what rests on real data; other chains show everything.
 export function ReportView({
@@ -567,7 +576,11 @@ export function ReportView({
         <ReportSection
           id="relationships"
           title="Relationships"
-          subtitle={`${relationships?.relationshipCount ?? 0} counted (${relationships?.knownInfrastructureCount ?? 0} known-infrastructure, shown but excluded from that count)`}
+          subtitle={relationshipSummary(
+            relationships?.relationshipCount ?? 0,
+            relationships?.knownInfrastructureCount ?? 0,
+            isBitcoin ? "exchange" : "service",
+          )}
         >
           <FundingSource funding={funding} nativeSymbol={balance?.nativeSymbol ?? ""} />
           <RelationshipsList relationships={relationships?.relationships ?? []} />
