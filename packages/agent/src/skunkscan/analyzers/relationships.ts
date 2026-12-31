@@ -8,6 +8,7 @@ import {
 } from "../types";
 import { ParsedWalletTransaction } from "../parsers/transaction";
 import { lookupWalletLabel } from "../labels/labelEngine";
+import { BITCOIN_TRANSACTION_DETAIL_LIMIT } from "../limits";
 import { lookupProtocol } from "../protocols/registry";
 import {
   createConfidenceResponse,
@@ -136,6 +137,20 @@ function isInvestigatedAddress(
   investigatedAddresses: ReadonlySet<string>,
 ): boolean {
   return address !== undefined && investigatedAddresses.has(address);
+}
+
+// The note about connections that are shown but not counted. On Bitcoin only
+// exchange addresses are recognised.
+function uncountedNote(chain: SupportedChain, count: number): string {
+  const one = count === 1;
+  const kind = chain === "bitcoin" ? "exchange address" : "service";
+  const what = one
+    ? `is a recognised ${kind}`
+    : `are recognised ${kind}${chain === "bitcoin" ? "es" : "s"}`;
+  const rest = one
+    ? "It is shown for context but not counted, because many unrelated wallets use it."
+    : "They are shown for context but not counted, because many unrelated wallets use them.";
+  return `${count} of the connections shown ${what}. ${rest}`;
 }
 
 export function analyzeWalletRelationships(
@@ -503,14 +518,19 @@ export function analyzeWalletRelationships(
           "No direct wallet relationships were identified from the available transaction sample.",
         ]
       : [
-          "Relationships were derived from funding, native-transfer, and token-transfer evidence.",
-          "Results represent the parsed transaction sample and may not include the wallet's complete history.",
+          ...(chain === "bitcoin"
+            ? [
+                "Connections are based on the Bitcoin payments we found going into and out of this wallet.",
+                `We read up to ${BITCOIN_TRANSACTION_DETAIL_LIMIT} of the newest transactions and the first one, so this may not be the whole history.`,
+              ]
+            : [
+                "Relationships were derived from funding, native-transfer, and token-transfer evidence.",
+                "Results represent the parsed transaction sample and may not include the wallet's complete history.",
+              ]),
         ];
 
   if (knownInfrastructureCount > 0) {
-    notes.push(
-      `${knownInfrastructureCount} of the connections shown are known infrastructure (exchanges, DEX routers, bridges, etc.) - shown for context, but not counted as clustering evidence since they're shared by many unrelated wallets.`,
-    );
+    notes.push(uncountedNote(chain, knownInfrastructureCount));
   }
 
   return {
