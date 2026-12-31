@@ -18,16 +18,17 @@ import { resetBudgetStateForTests } from "../abuse/blockchairBudget";
 import { resetDashboardMemoForTests, resetMarketPriceCacheForTests } from "../blockchair";
 import {
   ensureSanctionsRegistryStarted,
-  lookupSanctionsRegistry,
+  getSanctionsStartupState,
   resetSanctionsRegistryForTests,
 } from "../exposure/sanctionsRegistry";
 import type { WalletInvestigationResult } from "../types";
 import { investigateWallet } from "../wallet";
 import {
   BITCOIN_HEADLINES,
-  LISTED_SENDER_NOTE,
+  incompleteHeadline,
   NO_SCAM_LIST,
 } from "./bitcoinWording";
+import { listedSenderNote } from "./sanctionsListWording";
 import { buildTrustCheckCard } from "./trustCheckCard";
 import { buildBitcoinReasons } from "./trustCheckReasons";
 
@@ -38,16 +39,15 @@ const LISTED_COUNTERPARTY = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
 const SANCTIONED_LIST = [SANCTIONED_SENDER, LISTED_SELF, LISTED_COUNTERPARTY];
 const FORMULA_WORDS = /\b(risk|trust|exposure)\b.*\blevel\b|\blevel\b|score|good|risky|trusted/i;
 
+const LISTED_SENDER_NOTE = listedSenderNote([{} as never]);
+
 beforeAll(async () => {
   process.env.BLOCKCHAIR_API_KEY = "fake";
   process.env.SKUNKSCAN_BLOCKCHAIR_DAILY_BUDGET = "100000";
   resetBudgetStateForTests();
   vi.stubGlobal("fetch", createFakeBlockchair([], { sanctioned: SANCTIONED_LIST }).fetch);
   ensureSanctionsRegistryStarted();
-  await vi.waitFor(() => {
-    expect(lookupSanctionsRegistry("bitcoin", LISTED_SELF)).toBeTruthy();
-    expect(lookupSanctionsRegistry("bitcoin", LISTED_COUNTERPARTY)).toBeTruthy();
-  });
+  await vi.waitFor(() => expect(getSanctionsStartupState()).toBe("loaded"));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -125,7 +125,7 @@ describe("free box reasons - other cases", () => {
     result.executiveVerdict = {
       ...result.executiveVerdict!,
       verdict: "low_risk",
-      headline: BITCOIN_HEADLINES.unavailable,
+      headline: incompleteHeadline(["us", "uk"]),
     };
     result.complianceScreening = {
       ...result.complianceScreening!,
@@ -138,7 +138,7 @@ describe("free box reasons - other cases", () => {
     expect(card.tier).toBe("yellow");
     expect(card.sanctionsScreened).toBe(false);
     expect(card.reasons).toEqual([]);
-    expect(card.headline).toBe(BITCOIN_HEADLINES.unavailable);
+    expect(card.headline).toBe(incompleteHeadline(["us", "uk"]));
     expect(card.headline).toContain(NO_SCAM_LIST);
     expect(card.scopeDisclosure).toContain("not a guarantee of safety");
     expect(card).not.toHaveProperty("listedSenderNote");
@@ -183,7 +183,7 @@ describe("free box reasons - other cases", () => {
     );
     resetSanctionsRegistryForTests();
     ensureSanctionsRegistryStarted();
-    await vi.waitFor(() => expect(lookupSanctionsRegistry("bitcoin", sender)).toBeTruthy());
+    await vi.waitFor(() => expect(getSanctionsStartupState()).toBe("loaded"));
     resetDashboardMemoForTests();
     const found = await investigateWallet("bitcoin", ADDRESS, {});
     expect(found.exposure?.matches).toMatchObject([

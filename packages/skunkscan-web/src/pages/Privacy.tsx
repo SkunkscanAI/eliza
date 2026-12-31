@@ -148,8 +148,8 @@ export function Privacy() {
             </li>
           </ul>
           <p>
-            Separately, our server downloads the public US OFAC sanctions list from GitHub every
-            12 hours. No personal data is sent in that request. These companies have their own
+            Separately, our server downloads the public US OFAC sanctions list from GitHub, and
+            the UK Sanctions List from the UK Government's website, every 12 hours. No personal data is sent in those requests. These companies have their own
             privacy practices, which we don't control.
           </p>
         </LegalSection>

@@ -13,7 +13,17 @@ import type {
   WalletSanctionsFinding,
   WalletSanctionsScreeningBlock,
 } from "../types";
-import { BITCOIN_HEADLINES, LISTED_SENDER_NOTE, NO_SCAM_LIST } from "./bitcoinWording";
+import { NO_SCAM_LIST } from "./bitcoinWording";
+import {
+  checkedListsSentence,
+  incompleteSummary,
+  listCoverage,
+  listedSenderNote,
+  listPhrase,
+  listsOf,
+  matchHeadline,
+  notCheckedSentence,
+} from "./sanctionsListWording";
 import { buildBitcoinReasons } from "./trustCheckReasons";
 
 export const LISTED_SENDER_HEADLINE = "Received funds from a listed address";
@@ -23,17 +33,16 @@ export const BITCOIN_LIMITATIONS: readonly string[] = [
   "When a transaction has several senders, we record only the one that sent the most. A listed address that sent less would be missed.",
   "When money is sent out, we cannot always tell a payment from change going back to the owner.",
   "We check direct links only, not money that passed through other addresses first.",
-  "We screen against the US Treasury's OFAC list only. EU, UK and UN lists are not checked.",
+  "We screen against the US Treasury's OFAC list and the UK Sanctions List only. EU and UN lists are not checked.",
+  "The UK list writes Bitcoin addresses in free text, so one written in an unusual way could be missed.",
   NO_SCAM_LIST,
   "We do not check news reports or other adverse media.",
 ];
 
 const NO_MATCH =
-  "No US sanctions match was found. We checked this address and, in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it. We also checked the largest sender in its first transaction, if there was one.";
+  "No US or UK sanctions match was found. We checked this address and, in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it. We also checked the largest sender in its first transaction, if there was one.";
 const NO_MATCH_PARTLY_READ =
-  "No US sanctions match was found in what we could check: this address and the transactions we could read in detail.";
-const UNAVAILABLE = "US sanctions screening was not available for this check.";
-const ON_LIST = "on the US OFAC sanctions list.";
+  "No US or UK sanctions match was found in what we could check: this address and the transactions we could read in detail.";
 
 // Evidence that rests on real on-chain data or the sanctions list. Everything
 // else (token, DeFi, custody, whale, smart-money, trust and risk entries) is a
@@ -59,26 +68,30 @@ const REAL_EVIDENCE_CATEGORIES = new Set([
 function findingSentence(
   relationship: "self" | "funder" | "counterparty",
   direction: string | undefined,
+  lists: string,
 ): string {
-  if (relationship === "self") return `The address you checked is ${ON_LIST}`;
+  const onList = `on ${lists}.`;
+  if (relationship === "self") return `The address you checked is ${onList}`;
   if (relationship === "funder") {
-    return `The address that first sent funds to it is ${ON_LIST}`;
+    return `The address that first sent funds to it is ${onList}`;
   }
-  if (direction === "outgoing") return `It sent funds to an address that is ${ON_LIST}`;
+  if (direction === "outgoing") return `It sent funds to an address that is ${onList}`;
   if (direction === "incoming") {
-    return "An address on the US sanctions list sent funds to this address.";
+    // The US sentence keeps its shorter wording.
+    const name = lists === "the US OFAC sanctions list" ? "the US sanctions list" : lists;
+    return `An address on ${name} sent funds to this address.`;
   }
   if (direction === "bidirectional") {
-    return `It both sent funds to and received funds from an address that is ${ON_LIST}`;
+    return `It both sent funds to and received funds from an address that is ${onList}`;
   }
-  return `It dealt with an address that is ${ON_LIST}`;
+  return `It dealt with an address that is ${onList}`;
 }
 
 export function buildSanctionsScreening(
   result: WalletInvestigationResult,
 ): WalletSanctionsScreeningBlock {
-  const screened = (result.complianceScreening?.sourcesChecked ?? []).some(
-    (source) => source.category === "sanctions" && source.status === "connected",
+  const { checked, unchecked } = listCoverage(
+    result.complianceScreening?.sourcesChecked,
   );
   const listed = (result.exposure?.matches ?? []).filter(
     (match) => match.category === "sanctioned",
@@ -92,31 +105,53 @@ export function buildSanctionsScreening(
           : "counterparty",
     address: match.address,
     direction: match.direction,
-    sentence: findingSentence(match.relationship, match.direction),
+    lists: listsOf(match),
+    sentence: findingSentence(match.relationship, match.direction, listPhrase([match])),
   }));
 
   const listedSenderOnly =
     listed.length > 0 &&
     listed.every((match) => !match.contributesToScore && match.direction === "incoming");
-  const status: WalletSanctionsScreeningBlock["status"] = !screened
-    ? "unavailable"
-    : listed.length === 0
-      ? "no_match"
-      : listedSenderOnly
+  // A match stands whether or not every other list could be checked.
+  const status: WalletSanctionsScreeningBlock["status"] =
+    listed.length > 0
+      ? listedSenderOnly
         ? "listed_sender"
-        : "match";
+        : "match"
+      : checked.length > 0 && unchecked.length === 0
+        ? "no_match"
+        : "unavailable";
 
-  const [headline, summary] = {
-    match: [BITCOIN_HEADLINES.match, matches.map((m) => m.sentence).join(" ")],
-    listed_sender: [LISTED_SENDER_HEADLINE, LISTED_SENDER_NOTE],
-    no_match: [
-      "No US sanctions match found",
-      result.unreadNote ? `${NO_MATCH_PARTLY_READ} ${result.unreadNote}` : NO_MATCH,
-    ],
-    unavailable: ["Screening unavailable", UNAVAILABLE],
-  }[status];
+  const [headline, summary] =
+    status === "match"
+      ? [
+          matchHeadline(listed.filter((match) => match.contributesToScore)),
+          matches.map((m) => m.sentence).join(" "),
+        ]
+      : status === "listed_sender"
+        ? [LISTED_SENDER_HEADLINE, listedSenderNote(listed)]
+        : status === "no_match"
+          ? [
+              "No US or UK sanctions match found",
+              result.unreadNote
+                ? `${NO_MATCH_PARTLY_READ} ${result.unreadNote}`
+                : NO_MATCH,
+            ]
+          : [
+              "Screening incomplete",
+              [incompleteSummary(checked, unchecked), result.unreadNote]
+                .filter(Boolean)
+                .join(" "),
+            ];
 
-  return { status, headline, summary, matches, scamListNote: NO_SCAM_LIST };
+  return {
+    status,
+    headline,
+    summary,
+    matches,
+    uncheckedLists: unchecked,
+    scamListNote: NO_SCAM_LIST,
+  };
 }
 
 export function unreadTransactionsNote(unread: number, planned: number): string {
@@ -166,9 +201,14 @@ function realEvidenceRecords(
     "exposure-summary": screening.summary,
     "relationship-summary": `${result.relationships?.relationshipCount ?? 0} direct connection(s) were found in the transactions analyzed.`,
     "compliance-screening":
-      screening.status === "unavailable"
-        ? UNAVAILABLE
-        : "The address was screened against the US OFAC sanctions list.",
+      screening.uncheckedLists.length > 0
+        ? incompleteSummary(
+            listCoverage(result.complianceScreening?.sourcesChecked).checked,
+            screening.uncheckedLists,
+          )
+        : checkedListsSentence(
+            listCoverage(result.complianceScreening?.sourcesChecked).checked,
+          ),
   };
 
   return (result.evidenceRecords ?? [])
@@ -219,7 +259,7 @@ export function finishBitcoinReport(
     // Score notes written without the sender in view claim there is no match.
     if (
       screening.status !== "no_match" &&
-      /no known exposure|no us sanctions match/i.test(text)
+      /no known exposure|no us (or uk )?sanctions match/i.test(text)
     ) {
       return null;
     }
@@ -238,6 +278,9 @@ export function finishBitcoinReport(
     ...cleaned,
     sanctionsScreening: screening,
     warnings: [
+      ...(screening.uncheckedLists.length > 0
+        ? [notCheckedSentence(screening.uncheckedLists)]
+        : []),
       ...(result.unreadNote ? [result.unreadNote] : []),
       ...BITCOIN_LIMITATIONS,
       ...(cleaned.warnings ?? []),
@@ -264,7 +307,7 @@ export function finishBitcoinReport(
             ...verdict,
             headline: listedSender ? LISTED_SENDER_HEADLINE : verdict.headline,
             why: listedSender
-              ? [LISTED_SENDER_NOTE]
+              ? [screening.summary]
               : [...reasons, ...(screening.status === "match" ? [] : [screening.summary])],
             suggestedAction: listedSender ? NO_SCAM_LIST : verdict.suggestedAction,
             // No score next to a finding it would contradict.

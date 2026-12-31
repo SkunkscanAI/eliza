@@ -5,7 +5,8 @@ import type {
   WalletTrustCheckTier,
 } from "../types";
 import { BITCOIN_TRANSACTION_LIST_LIMIT } from "../limits";
-import { LISTED_SENDER_NOTE, NO_SCAM_LIST } from "./bitcoinWording";
+import { NO_SCAM_LIST } from "./bitcoinWording";
+import { allListsChecked, listedSenderNote } from "./sanctionsListWording";
 import { buildBitcoinReasons } from "./trustCheckReasons";
 import { buildScopeDisclosure } from "./sourceDisclosure";
 
@@ -32,12 +33,9 @@ export function tierForVerdict(
   }
 }
 
-// False when the US sanctions list was not loaded for this result.
+// False when any sanctions list this result should have checked was missing.
 function wasSanctionsScreened(result: WalletInvestigationResult): boolean {
-  return (result.complianceScreening?.sourcesChecked ?? []).some(
-    (source) =>
-      source.category === "sanctions" && source.status === "connected",
-  );
+  return allListsChecked(result.chain, result.complianceScreening?.sourcesChecked);
 }
 
 // The colour of a result, for the Trust Check card and saved history alike. A
@@ -94,22 +92,20 @@ export function buildTrustCheckFacts(
   return Object.keys(facts).length > 0 ? facts : undefined;
 }
 
-// True when a listed address sent funds to this one and nothing made the
-// result red.
-function hasListedSender(
+// The note for a listed address that sent funds to this one when nothing made
+// the result red; null when there is no such thing.
+function listedSender(
   result: WalletInvestigationResult,
   tier: WalletTrustCheckTier | null,
-): boolean {
-  return (
-    result.chain === "bitcoin" &&
-    tier !== "red" &&
-    (result.exposure?.matches ?? []).some(
-      (match) =>
-        match.category === "sanctioned" &&
-        !match.contributesToScore &&
-        match.direction === "incoming",
-    )
+): string | null {
+  if (result.chain !== "bitcoin" || tier === "red") return null;
+  const senders = (result.exposure?.matches ?? []).filter(
+    (match) =>
+      match.category === "sanctioned" &&
+      !match.contributesToScore &&
+      match.direction === "incoming",
   );
+  return senders.length > 0 ? listedSenderNote(senders) : null;
 }
 
 // A yellow Bitcoin box names what was found where there is something to name,
@@ -118,11 +114,11 @@ function hasListedSender(
 function cardHeadline(
   result: WalletInvestigationResult,
   tier: WalletTrustCheckTier | null,
-  listedSender: boolean,
+  senderNote: string | null,
 ): string {
   const headline = result.executiveVerdict?.headline ?? result.summary;
   if (result.chain !== "bitcoin" || tier !== "yellow") return headline;
-  if (listedSender) return `${LISTED_SENDER_NOTE} ${NO_SCAM_LIST}`;
+  if (senderNote) return `${senderNote} ${NO_SCAM_LIST}`;
   return headline.includes(NO_SCAM_LIST)
     ? headline
     : `${headline.replace(/\.$/, "")}. ${NO_SCAM_LIST}`;
@@ -137,17 +133,17 @@ export function buildTrustCheckCard(
 ): WalletTrustCheckCard {
   const verdict = result.executiveVerdict;
   const tier = tierForResult(result);
-  const listedSender = hasListedSender(result, tier);
+  const senderNote = listedSender(result, tier);
 
   return {
     chain: result.chain,
     address: result.address,
     status: result.status,
     tier,
-    headline: cardHeadline(result, tier, listedSender),
+    headline: cardHeadline(result, tier, senderNote),
     facts: buildTrustCheckFacts(result),
     ...(result.unreadNote ? { unreadNote: result.unreadNote } : {}),
-    ...(listedSender ? { listedSenderNote: LISTED_SENDER_NOTE } : {}),
+    ...(senderNote ? { listedSenderNote: senderNote } : {}),
     // Bitcoin lists only real findings (see trustCheckReasons.ts); the formula
     // lines in `verdict.why` stay for the other chains and the full report.
     reasons:
@@ -162,8 +158,8 @@ export function buildTrustCheckCard(
     scopeDisclosure: buildScopeDisclosure(
       result.complianceScreening?.sourcesChecked,
     ),
-    // False when the US sanctions list was not loaded: the website must then
-    // not label the result "No sanctions match".
+    // False when a sanctions list was missing: the website must then not label
+    // the result "No sanctions match".
     sanctionsScreened: wasSanctionsScreened(result),
     // Surfaced on every tier, independent of tier/verdict - a behavioral
     // pattern alert is not a list match and must never be silently folded

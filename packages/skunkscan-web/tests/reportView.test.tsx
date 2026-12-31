@@ -163,3 +163,19 @@ test("says so under the headline and in the overview when reads failed", () => {
   expect(html).toContain(`We listed 150 transactions. ${note}`);
   expect(html).not.toContain("read the newest 100 in detail");
 });
+
+test("a UK match names the UK list, not the US one", () => {
+  const data = report("match", "high_risk", "headline");
+  data.sanctionsScreening.matches = [
+    { ...data.sanctionsScreening.matches[0], lists: ["uk"] } as never,
+  ];
+  data.complianceScreening.sourcesChecked.push({
+    name: "UK Sanctions List",
+    category: "sanctions",
+    status: "connected",
+  });
+  const html = render("bitcoin", data);
+  expect(html).toMatch(/look up the matched address on(<!-- -->)? (<!-- -->)?the UK Sanctions List/);
+  expect(html).not.toContain("Treasury");
+  expect(html).toContain("OFAC Sanctions List (SDN) and UK Sanctions List");
+});

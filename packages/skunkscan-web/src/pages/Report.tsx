@@ -190,9 +190,14 @@ export function ReportView({
   // Only true when pattern detection actually ran for this chain. Otherwise
   // nothing about patterns is shown - not even "none found".
   const patternDetectionRan = report.patternDetectionRan === true;
-  const sanctionsSource = complianceScreening?.sourcesChecked?.find(
-    (source: { category: string }) => source.category === "sanctions",
-  );
+  // Only the lists that were really checked are named.
+  const checkedLists = complianceScreening?.sourcesChecked
+    ?.filter(
+      (source: { category: string; status: string }) =>
+        source.category === "sanctions" && source.status === "connected",
+    )
+    .map((source: { name: string }) => source.name)
+    .join(" and ");
 
   return (
     <div>
@@ -350,7 +355,7 @@ export function ReportView({
         {isBitcoin && (
           <SanctionsScreeningSection
             screening={sanctionsScreening}
-            listName={sanctionsSource?.name}
+            listName={checkedLists || undefined}
           />
         )}
 
@@ -473,7 +478,7 @@ export function ReportView({
                   )?.name;
 
                 const internalRegistryName = sourceNameForCategory("internal_registry");
-                const sanctionsSourceName = sourceNameForCategory("sanctions");
+                const sanctionsSourceName = checkedLists || sourceNameForCategory("sanctions");
 
                 const withSource = (status: string | undefined, sourceName: string | undefined) => {
                   const label =

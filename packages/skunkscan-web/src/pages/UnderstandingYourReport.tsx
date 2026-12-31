@@ -4,11 +4,11 @@ import { Link } from "react-router-dom";
 const PARTS = [
   {
     name: "Result colour",
-    body: "Green: no US sanctions match was found in what we checked. Yellow: an address on the US sanctions list sent funds to this address, or we could not screen it. Red: the address itself, its first sender or an address it sent funds to is on the US sanctions list.",
+    body: "Green: no US or UK sanctions match was found in what we checked. Yellow: an address on the US or UK sanctions list sent funds to this address, or we could not complete the screening. Red: the address itself, its first sender or an address it sent funds to is on the US or UK sanctions list.",
   },
   {
     name: "Sanctions screening",
-    body: "We check these against the US Treasury's OFAC list: the address; in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it; and the largest sender in its first transaction. When something matches, the report says what matched and shows the matched address.",
+    body: "We check these against the US Treasury's OFAC list and the UK Sanctions List: the address; in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it; and the largest sender in its first transaction. When something matches, the report says what matched and shows the matched address.",
   },
   {
     name: "First sender",
@@ -24,7 +24,7 @@ const PARTS = [
   },
   {
     name: "Limits",
-    body: "We read only the newest 100 transactions in detail. If the first transaction is older than those, we read it only to check who sent to it, and that sender usually does not appear in the Relationships list. When money is sent out, we cannot always tell a payment from change. We screen against the OFAC list only, we have no list of Bitcoin scam addresses and we do not check news reports. Each report lists these under Limitations.",
+    body: "We read only the newest 100 transactions in detail. If the first transaction is older than those, we read it only to check who sent to it, and that sender usually does not appear in the Relationships list. When money is sent out, we cannot always tell a payment from change. We screen against the US OFAC list and the UK Sanctions List only, we have no list of Bitcoin scam addresses and we do not check news reports. Each report lists these under Limitations.",
   },
 ];
 

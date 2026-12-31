@@ -5,7 +5,7 @@ import { ArrowRight, Check, ShieldCheck } from "../components/ui/icons";
 const TRUST_POINTS = [
   "Read-only analysis - we only ever read public on-chain data, never request access to your wallet.",
   "No seed phrases, ever - there's nothing to connect and nothing to sign.",
-  "Every fact comes from public on-chain data or the US sanctions list.",
+  "Every fact comes from public on-chain data or the US and UK sanctions lists.",
   "Transparent methodology - every report discloses what we checked and what we didn't.",
 ];
 
@@ -16,7 +16,7 @@ const STEPS = [
   },
   {
     title: "We check it in seconds",
-    body: "Public history from the blockchain, and a US sanctions screen.",
+    body: "Public history from the blockchain, and a US and UK sanctions screen.",
   },
   {
     title: "You get a straight answer",
@@ -39,7 +39,7 @@ export function Home() {
             Skunk it before you trust it.
           </h1>
           <p className="mt-4 text-base text-ink-200 sm:text-lg">
-            Paste a Bitcoin address to see its public history and a US sanctions screen, free, before you send
+            Paste a Bitcoin address to see its public history and a US and UK sanctions screen, free, before you send
             Bitcoin to it — or receive Bitcoin from it. No wallet connection needed. 2 free checks a day, 5 with a free account.
           </p>
         </div>
@@ -99,7 +99,7 @@ export function Home() {
           <div className="mt-8 rounded-lg border border-signal-yellow/40 bg-signal-yellow/10 p-4 text-sm sm:p-5">
             <p className="font-semibold text-signal-yellow">No guarantees</p>
             <p className="mt-1 text-ink-200">
-              A green result is not a guarantee of safety - it means no US sanctions match was found
+              A green result is not a guarantee of safety - it means no US or UK sanctions match was found
               in what we checked. Always use your own judgment before
               sending or receiving funds.
             </p>

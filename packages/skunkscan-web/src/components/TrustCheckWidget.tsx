@@ -261,7 +261,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
             {card.tier === "red" && card.patternAlerts.length > 0
               ? "Warning pattern found"
               : card.tier !== "red" && card.sanctionsScreened === false
-                ? "Screening unavailable"
+                ? "Screening incomplete"
                 : card.tier === "yellow" && card.listedSenderNote
                   ? "Received funds from a listed address"
                   : TIER_STYLE[card.tier].label}

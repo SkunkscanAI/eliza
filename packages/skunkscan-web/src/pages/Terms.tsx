@@ -29,7 +29,7 @@ export function Terms() {
         <LegalSection title="2. What SkunkScan is">
           <p>
             SkunkScan is a tool for checking a Bitcoin address. You paste a public Bitcoin address, and
-            SkunkScan reads real on-chain data to show public history facts and screen it against a US sanctions list - a free Trust Check
+            SkunkScan reads real on-chain data to show public history facts and screen it against US and UK sanctions lists - a free Trust Check
             (a green, yellow or red result with a short explanation), and a more detailed full investigation report.
           </p>
           <p>
@@ -44,7 +44,7 @@ export function Terms() {
             SkunkScan provides evidence-based analysis of public blockchain data. It is not
             financial advice, investment advice, or legal advice, and it does not establish the
             identity, intent, or legality of any wallet's owner or activity. A "green" result
-            is not a guarantee of safety - it means no US sanctions match was found.
+            is not a guarantee of safety - it means no US or UK sanctions match was found.
             Always use your own judgment before sending or receiving
             funds.
           </p>
