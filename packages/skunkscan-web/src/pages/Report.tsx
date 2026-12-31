@@ -183,6 +183,7 @@ export function ReportView({
     evidenceRecords,
     recentTransactions,
     transactionCountSample,
+    unreadNote,
     patternAlerts,
     warnings,
   } = report;
@@ -217,6 +218,11 @@ export function ReportView({
         exposureDisplay={isBitcoin ? undefined : executiveVerdict?.exposureDisplay}
       />
 
+      {/* Right under the headline, so "no match" is never read without it. */}
+      {unreadNote && (
+        <p className="mx-auto max-w-5xl px-4 pt-4 text-sm text-ink-50 sm:px-6">{unreadNote}</p>
+      )}
+
       <div
         // Bitcoin: a jump to a section must clear the sticky headline, which
         // can run to three lines on a phone.
@@ -243,6 +249,7 @@ export function ReportView({
               lastTransactionAt={activity?.lastActiveAt}
               daysSinceLastActivity={dormancy?.daysSinceLastActivity}
               transactionCount={activity?.recentTransactionCount}
+              unreadNote={unreadNote}
             />
           ) : (
           <>
@@ -332,8 +339,8 @@ export function ReportView({
             ) : (
               <p className="text-sm text-ink-400">
                 No wallet-to-wallet BTC raise-and-drain pattern was found in the
-                {typeof transactionCountSample === "number" ? ` ${Math.min(transactionCountSample, DETAIL_LIMIT)} newest` : " newest"}
-                {" "}transactions we read in detail for this Bitcoin address. No other pattern is checked, and nothing
+                {unreadNote ? "" : typeof transactionCountSample === "number" ? ` ${Math.min(transactionCountSample, DETAIL_LIMIT)} newest` : " newest"}
+                {" "}transactions we {unreadNote ? "could read" : "read"} in detail for this Bitcoin address. No other pattern is checked, and nothing
                 outside that sample.
               </p>
             )}

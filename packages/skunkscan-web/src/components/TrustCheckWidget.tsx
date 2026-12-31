@@ -47,6 +47,8 @@ type TrustCheckCard = {
   tier: TrustCheckTier | null;
   headline: string;
   facts?: TrustCheckFacts;
+  // Set when some transactions could not be read.
+  unreadNote?: string;
   // A listed address sent funds here (never on red). Also begins the headline.
   listedSenderNote?: string;
   reasons: string[];
@@ -95,7 +97,7 @@ function leadsWithFacts(card: TrustCheckCard): boolean {
 }
 
 // The facts as the main content of a green or yellow box.
-function LeadingFacts({ facts }: { facts: TrustCheckFacts }) {
+function LeadingFacts({ facts, someUnread }: { facts: TrustCheckFacts; someUnread: boolean }) {
   return (
     <div className="mt-3">
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
@@ -123,7 +125,7 @@ function LeadingFacts({ facts }: { facts: TrustCheckFacts }) {
       </dl>
       {facts.transactionsLooked !== undefined && facts.transactionReadLimit !== undefined && (
         <p className="mt-3 text-sm text-ink-200">
-          {transactionsSentence(facts.transactionsLooked, facts.transactionReadLimit)}
+          {transactionsSentence(facts.transactionsLooked, facts.transactionReadLimit, someUnread)}
         </p>
       )}
     </div>
@@ -278,6 +280,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
               {card.scopeDisclosure && (
                 <p className="mt-1 text-xs text-ink-400">{card.scopeDisclosure}</p>
               )}
+              {card.unreadNote && <p className="mt-2 text-sm text-ink-50">{card.unreadNote}</p>}
             </>
           )}
 
@@ -348,7 +351,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
               {card.listedSenderNote && (
                 <p className="mt-2 text-base text-ink-50">{card.listedSenderNote}</p>
               )}
-              <LeadingFacts facts={card.facts} />
+              <LeadingFacts facts={card.facts} someUnread={Boolean(card.unreadNote)} />
               {/* The sanctions result and its limits, in the same words as
                   before: never a guarantee, no scam-address list, and plainly
                   "not screened" when the list could not be used. */}
@@ -359,6 +362,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
                   : card.headline}{" "}
                 {card.scopeDisclosure}
               </p>
+              {card.unreadNote && <p className="mt-2 text-sm text-ink-50">{card.unreadNote}</p>}
             </>
           )}
 
@@ -394,6 +398,7 @@ export function TrustCheckWidget({ compact = false }: { compact?: boolean }) {
                     {transactionsSentence(
                       card.facts.transactionsLooked,
                       card.facts.transactionReadLimit,
+                      Boolean(card.unreadNote),
                     )}
                   </p>
                 )}

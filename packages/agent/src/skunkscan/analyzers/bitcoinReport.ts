@@ -30,6 +30,8 @@ export const BITCOIN_LIMITATIONS: readonly string[] = [
 
 const NO_MATCH =
   "No US sanctions match was found. We checked this address and, in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it. We also checked the largest sender in its first transaction, if there was one.";
+const NO_MATCH_PARTLY_READ =
+  "No US sanctions match was found in what we could check: this address and the transactions we could read in detail.";
 const UNAVAILABLE = "US sanctions screening was not available for this check.";
 const ON_LIST = "on the US OFAC sanctions list.";
 
@@ -107,19 +109,28 @@ export function buildSanctionsScreening(
   const [headline, summary] = {
     match: [BITCOIN_HEADLINES.match, matches.map((m) => m.sentence).join(" ")],
     listed_sender: [LISTED_SENDER_HEADLINE, LISTED_SENDER_NOTE],
-    no_match: ["No US sanctions match found", NO_MATCH],
+    no_match: [
+      "No US sanctions match found",
+      result.unreadNote ? `${NO_MATCH_PARTLY_READ} ${result.unreadNote}` : NO_MATCH,
+    ],
     unavailable: ["Screening unavailable", UNAVAILABLE],
   }[status];
 
   return { status, headline, summary, matches, scamListNote: NO_SCAM_LIST };
 }
 
-function transactionsFact(listed: number): string {
+export function unreadTransactionsNote(unread: number, planned: number): string {
+  const noun = planned === 1 ? "transaction" : "transactions";
+  return `We could not read ${unread} of the ${planned} ${noun} we meant to read in detail, so this result may have missed connections or a listed address.`;
+}
+
+function transactionsFact(listed: number, unreadNote?: string): string {
   if (listed === 0) return "We found no transactions to list.";
-  if (listed === 1) return "We listed your 1 transaction and read it in detail.";
   const count = listed.toLocaleString("en-US");
-  const which =
-    listed >= BITCOIN_TRANSACTION_LIST_LIMIT ? `your latest ${count}` : `your ${count}`;
+  const which = listed >= BITCOIN_TRANSACTION_LIST_LIMIT ? `the latest ${count}` : count;
+  const noun = listed === 1 ? "transaction" : "transactions";
+  if (unreadNote) return `We listed ${which} ${noun}. ${unreadNote}`;
+  if (listed === 1) return "We listed 1 transaction and read it in detail.";
   return listed <= BITCOIN_TRANSACTION_DETAIL_LIMIT
     ? `We listed ${which} transactions and read all of them in detail.`
     : `We listed ${which} transactions and read the newest ${BITCOIN_TRANSACTION_DETAIL_LIMIT} in detail.`;
@@ -137,7 +148,10 @@ function realEvidenceRecords(
   const lastDay = day(result.activity?.lastActiveAt);
 
   const facts: Record<string, string> = {
-    "activity-summary": transactionsFact(result.activity?.recentTransactionCount ?? 0),
+    "activity-summary": transactionsFact(
+      result.activity?.recentTransactionCount ?? 0,
+      result.unreadNote,
+    ),
     "wallet-age": firstDay
       ? `The first known transaction was on ${firstDay}.`
       : "The first transaction could not be determined.",
@@ -146,7 +160,9 @@ function realEvidenceRecords(
       : "The last transaction could not be determined.",
     "funding-assessment": result.funding?.fundingWallet
       ? "A sender in the first transaction was identified."
-      : "No incoming transfer was identified in the first transaction.",
+      : result.firstTransactionUnread
+        ? "We could not read the first transaction, so its sender is not known."
+        : "No incoming transfer was identified in the first transaction.",
     "exposure-summary": screening.summary,
     "relationship-summary": `${result.relationships?.relationshipCount ?? 0} direct connection(s) were found in the transactions analyzed.`,
     "compliance-screening":
@@ -221,7 +237,11 @@ export function finishBitcoinReport(
   return {
     ...cleaned,
     sanctionsScreening: screening,
-    warnings: [...BITCOIN_LIMITATIONS, ...(cleaned.warnings ?? [])],
+    warnings: [
+      ...(result.unreadNote ? [result.unreadNote] : []),
+      ...BITCOIN_LIMITATIONS,
+      ...(cleaned.warnings ?? []),
+    ],
     evidenceRecords: realEvidenceRecords(result, screening),
     ...(cleaned.evidence
       ? {

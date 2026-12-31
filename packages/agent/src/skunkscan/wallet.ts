@@ -1,4 +1,4 @@
-import { finishBitcoinReport } from "./analyzers/bitcoinReport";
+import { finishBitcoinReport, unreadTransactionsNote } from "./analyzers/bitcoinReport";
 import {
   getSolanaParsedTransactions,
 } from "./helius";
@@ -1777,6 +1777,30 @@ warnings: investigationWarnings,
             : []),
         ]);
 
+        // A batch that failed leaves its hashes out of the result. Count them,
+        // so the report can say so.
+        const plannedHashes = new Set([
+          ...sampleTransactionHashes,
+          ...(oldestTransaction.transactionId
+            ? [oldestTransaction.transactionId]
+            : []),
+        ]);
+        const unreadHashes = [...plannedHashes].filter(
+          (hash) => !transactionDetailByHash[hash],
+        );
+        const unread =
+          unreadHashes.length > 0
+            ? {
+                unreadNote: unreadTransactionsNote(
+                  unreadHashes.length,
+                  plannedHashes.size,
+                ),
+                firstTransactionUnread: unreadHashes.includes(
+                  oldestTransaction.transactionId ?? "",
+                ),
+              }
+            : {};
+
         // Transactions beyond TRANSACTIONS_TO_PARSE_LIMIT still show up in
         // recentTransactions/transactionCountSample/activityLevel above -
         // they're just not represented here with real transfer data, so
@@ -1966,6 +1990,7 @@ warnings: investigationWarnings,
           evidenceRecords,
           recentTransactions,
           transactionCountSample: recentTransactions.length,
+          ...unread,
           activity: activityWithAddressContext,
           age,
           dormancy,
