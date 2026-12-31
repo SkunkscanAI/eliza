@@ -1,5 +1,6 @@
 import { ReportSection } from "./ReportSection";
 import { StatGrid } from "./StatGrid";
+import { LIST_LIMIT, transactionsSentence } from "../../lib/transactionCounts";
 
 // Bitcoin-only parts of the report. Other chains never render these.
 // Display only: every value comes from the report.
@@ -69,9 +70,12 @@ export function BitcoinOverviewStats({
               : undefined,
         },
         {
-          label: "Transactions read",
+          label: "Transactions listed",
           value: transactionCount?.toLocaleString("en-US") ?? "Unknown",
-          note: "We read at most the latest 1,000.",
+          note:
+            typeof transactionCount === "number"
+              ? transactionsSentence(transactionCount)
+              : `We list at most your latest ${LIST_LIMIT.toLocaleString("en-US")} transactions.`,
         },
       ]}
     />

@@ -8,7 +8,7 @@ const PARTS = [
   },
   {
     name: "Sanctions screening",
-    body: "We check the address, its first sender and the addresses it dealt with against the US Treasury's OFAC list. When something matches, the report says what matched and shows the matched address.",
+    body: "We check these against the US Treasury's OFAC list: the address; in the transactions we read in detail, the addresses it paid and the largest sender of each payment to it; and the largest sender in its first transaction. When something matches, the report says what matched and shows the matched address.",
   },
   {
     name: "First sender",
@@ -20,11 +20,11 @@ const PARTS = [
   },
   {
     name: "Transactions",
-    body: "The dates of the first and last transaction, how many transactions we read (at most the latest 1,000) and a list of recent ones.",
+    body: "The dates of the first and last transaction, how many transactions we listed (at most your latest 1,000) and the 25 newest. We read the newest 100 in detail, or all of them if there are 100 or fewer.",
   },
   {
     name: "Limits",
-    body: "We look in detail at only the newest 100 transactions, plus the very first one. When money is sent out, we cannot always tell a payment from change. We screen against the OFAC list only, we have no list of Bitcoin scam addresses and we do not check news reports. Each report lists these under Limitations.",
+    body: "We read only the newest 100 transactions in detail. If the first transaction is older than those, we read it only to check who sent to it, and that sender usually does not appear in the Relationships list. When money is sent out, we cannot always tell a payment from change. We screen against the OFAC list only, we have no list of Bitcoin scam addresses and we do not check news reports. Each report lists these under Limitations.",
   },
 ];
 

@@ -110,6 +110,18 @@ describe("finished Bitcoin report", () => {
     expect(xpub.warnings).toEqual([...PLAIN_LIMITATIONS, XPUB_LINE]);
   });
 
+  it("says how many transactions were listed and read in detail", async () => {
+    for (const [total, sentence] of [
+      [12, "We listed your 12 transactions and read all of them in detail."],
+      [150, "We listed your 150 transactions and read the newest 100 in detail."],
+    ] as const) {
+      const result = await report(ADDRESS, [SENDER], total);
+      expect(
+        result.evidenceRecords?.find((r) => r.id === "activity-summary")?.fact,
+      ).toBe(sentence);
+    }
+  });
+
   it("green: says no match, in one sentence", async () => {
     // A listed address that has nothing to do with this one.
     const result = await report(ADDRESS, ["1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF"]);

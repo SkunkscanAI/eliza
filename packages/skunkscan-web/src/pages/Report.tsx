@@ -15,6 +15,7 @@ import { ArrowRight } from "../components/ui/icons";
 import { Button } from "../components/ui/button";
 import { enabledChainsLabel, isChainEnabled } from "../lib/chains";
 import { readLimitNotice, type LimitNotice } from "../lib/limitNotice";
+import { DETAIL_LIMIT } from "../lib/transactionCounts";
 import { LimitNoticeBox } from "../components/LimitNoticeBox";
 import {
   BitcoinOverviewStats,
@@ -331,8 +332,8 @@ export function ReportView({
             ) : (
               <p className="text-sm text-ink-400">
                 No wallet-to-wallet BTC raise-and-drain pattern was found in the
-                {typeof transactionCountSample === "number" ? ` ${transactionCountSample} most recently analyzed` : " recently analyzed"}
-                {" "}transactions for this Bitcoin address. No other pattern is checked, and nothing
+                {typeof transactionCountSample === "number" ? ` ${Math.min(transactionCountSample, DETAIL_LIMIT)} newest` : " newest"}
+                {" "}transactions we read in detail for this Bitcoin address. No other pattern is checked, and nothing
                 outside that sample.
               </p>
             )}

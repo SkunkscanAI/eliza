@@ -33,7 +33,7 @@ describe("relationship notes", () => {
   it("uses plain Bitcoin wording, singular and plural", () => {
     expect(notes("bitcoin", ["stranger", BITCOIN_EXCHANGES[0]])).toEqual([
       "Connections are based on the Bitcoin payments we found going into and out of this wallet.",
-      "We read up to 100 of the newest transactions and the first one, so this may not be the whole history.",
+      "We read up to 100 of the newest transactions in detail, so this may not be the whole history. If the first transaction is older than those, we read it only to check who sent to it, and that sender usually does not appear in the Relationships list.",
       "1 of the connections shown is a recognised exchange address. It is shown for context but not counted, because many unrelated wallets use it.",
     ]);
     expect(notes("bitcoin", ["stranger", ...BITCOIN_EXCHANGES]).at(-1)).toBe(
