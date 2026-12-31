@@ -71,10 +71,13 @@ export function createFakeBlockchair(
     sanctioned?: string[];
     requestCost?: number;
     failOffsetCalls?: boolean;
+    /** Which batch detail calls fail, counting from 0. */
+    failBatches?: number[];
     realFetch?: typeof fetch;
   } = {},
 ) {
   const calls: FakeCall[] = [];
+  let batches = 0;
   const cost = options.requestCost ?? 2;
   const context = { request_cost: cost, market_price_usd: 90_000 };
 
@@ -136,6 +139,8 @@ export function createFakeBlockchair(
 
     const batch = path.match(/^\/dashboards\/transactions\/(.+)$/);
     if (batch) {
+      if (options.failBatches?.includes(batches++))
+        return new Response("{}", { status: 500 });
       const data: Record<string, unknown> = {};
       for (const hash of batch[1].split(",")) {
         for (const wallet of wallets) {

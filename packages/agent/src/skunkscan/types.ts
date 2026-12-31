@@ -1002,6 +1002,8 @@ export type WalletTrustCheckFacts = {
 };
 
 export type WalletTrustCheckCard = {
+  // See WalletInvestigationResult.unreadNote.
+  unreadNote?: string;
   chain: SupportedChain;
   address: string;
   status: WalletInvestigationStatus;
@@ -1762,6 +1764,11 @@ export type WalletInvestigationResult = {
   sanctionsScreening?: WalletSanctionsScreeningBlock;
   recentTransactions?: WalletRecentTransaction[];
   transactionCountSample?: number;
+  // Bitcoin only, set when some transactions that were to be read in detail
+  // could not be: a plain sentence saying so, and whether the first
+  // transaction was one of them.
+  unreadNote?: string;
+  firstTransactionUnread?: boolean;
   activity?: WalletActivitySummary;
   age?: WalletAgeSummary;
   dormancy?: WalletDormancySummary;

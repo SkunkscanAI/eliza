@@ -37,6 +37,7 @@ export function BitcoinOverviewStats({
   lastTransactionAt,
   daysSinceLastActivity,
   transactionCount,
+  unreadNote,
 }: {
   balance?: { nativeAmount?: number; nativeSymbol?: string } | null;
   usdValue?: number | null;
@@ -44,6 +45,7 @@ export function BitcoinOverviewStats({
   lastTransactionAt?: number | null;
   daysSinceLastActivity?: number | null;
   transactionCount?: number | null;
+  unreadNote?: string;
 }) {
   return (
     <StatGrid
@@ -74,7 +76,12 @@ export function BitcoinOverviewStats({
           value: transactionCount?.toLocaleString("en-US") ?? "Unknown",
           note:
             typeof transactionCount === "number"
-              ? transactionsSentence(transactionCount)
+              ? [
+                  transactionsSentence(transactionCount, LIST_LIMIT, Boolean(unreadNote)),
+                  unreadNote,
+                ]
+                  .filter(Boolean)
+                  .join(" ")
               : `We list at most your latest ${LIST_LIMIT.toLocaleString("en-US")} transactions.`,
         },
       ]}

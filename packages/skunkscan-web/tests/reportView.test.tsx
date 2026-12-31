@@ -151,3 +151,15 @@ test("the Relationships heading is in plain words", () => {
   );
   expect(heading(3, 0)).toContain("3 addresses counted</p>");
 });
+
+test("says so under the headline and in the overview when reads failed", () => {
+  const note = "We could not read 10 of the 101 transactions.";
+  const html = render("bitcoin", {
+    ...report("no_match", "low_risk", "headline"),
+    activity: { recentTransactionCount: 150 },
+    unreadNote: note,
+  });
+  expect(html.split(note).length - 1).toBe(2);
+  expect(html).toContain(`We listed 150 transactions. ${note}`);
+  expect(html).not.toContain("read the newest 100 in detail");
+});

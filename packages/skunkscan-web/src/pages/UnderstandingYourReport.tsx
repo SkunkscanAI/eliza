@@ -20,7 +20,7 @@ const PARTS = [
   },
   {
     name: "Transactions",
-    body: "The dates of the first and last transaction, how many transactions we listed (at most your latest 1,000) and the 25 newest. We read the newest 100 in detail, or all of them if there are 100 or fewer.",
+    body: "The dates of the first and last transaction, how many transactions we listed (at most the latest 1,000) and the 25 newest. We read the newest 100 in detail, or all of them if there are 100 or fewer.",
   },
   {
     name: "Limits",

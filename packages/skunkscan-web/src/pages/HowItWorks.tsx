@@ -23,7 +23,7 @@ const CHAIN_COVERAGE = [
   {
     chain: "Bitcoin",
     notes: [
-      "Balance, first and last activity, and recent transactions. We list your latest 1,000 transactions at most, read the newest 100 in detail and show the 25 newest.",
+      "Balance, first and last activity, and recent transactions. We list the latest 1,000 transactions at most, read the newest 100 in detail and show the 25 newest.",
       "We can recognise only a few exchanges' main holding addresses (Binance and Bitfinex), not the separate deposit address each customer gets. So many exchange-linked addresses appear with no label.",
       "You can also check an extended public key (xpub, ypub or zpub), a code that covers many addresses of one wallet. We look only at the addresses our data provider, Blockchair, found in its scan, so some may be missing.",
     ],

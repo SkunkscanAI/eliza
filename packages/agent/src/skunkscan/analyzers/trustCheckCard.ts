@@ -146,6 +146,7 @@ export function buildTrustCheckCard(
     tier,
     headline: cardHeadline(result, tier, listedSender),
     facts: buildTrustCheckFacts(result),
+    ...(result.unreadNote ? { unreadNote: result.unreadNote } : {}),
     ...(listedSender ? { listedSenderNote: LISTED_SENDER_NOTE } : {}),
     // Bitcoin lists only real findings (see trustCheckReasons.ts); the formula
     // lines in `verdict.why` stay for the other chains and the full report.

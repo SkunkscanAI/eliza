@@ -24,6 +24,7 @@ import {
   finishBitcoinReport,
   LISTED_SENDER_HEADLINE,
 } from "./bitcoinReport";
+import { buildTrustCheckCard } from "./trustCheckCard";
 import { BITCOIN_HEADLINES, LISTED_SENDER_NOTE, NO_SCAM_LIST } from "./bitcoinWording";
 
 const ADDRESS = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT";
@@ -53,11 +54,13 @@ async function report(
   address: string,
   sanctioned: string[],
   total = 12,
+  failBatches: number[] = [],
 ): Promise<WalletInvestigationResult> {
   vi.stubGlobal(
     "fetch",
     createFakeBlockchair([{ address, total, firstSenders: [UNLABELLED_SENDER] }], {
       sanctioned,
+      failBatches,
     }).fetch,
   );
   resetSanctionsRegistryForTests();
@@ -112,14 +115,48 @@ describe("finished Bitcoin report", () => {
 
   it("says how many transactions were listed and read in detail", async () => {
     for (const [total, sentence] of [
-      [12, "We listed your 12 transactions and read all of them in detail."],
-      [150, "We listed your 150 transactions and read the newest 100 in detail."],
+      [12, "We listed 12 transactions and read all of them in detail."],
+      [150, "We listed 150 transactions and read the newest 100 in detail."],
     ] as const) {
       const result = await report(ADDRESS, [SENDER], total);
       expect(
         result.evidenceRecords?.find((r) => r.id === "activity-summary")?.fact,
       ).toBe(sentence);
     }
+  });
+
+  const fact = (result: WalletInvestigationResult, id: string) =>
+    result.evidenceRecords?.find((r) => r.id === id)?.fact;
+  const ELSEWHERE = ["1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF"];
+
+  it("every batch read: no note anywhere", async () => {
+    const result = await report(ADDRESS, ELSEWHERE, 150);
+    expect(result.unreadNote).toBeUndefined();
+    expect(buildTrustCheckCard(result).unreadNote).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain("could not read");
+  });
+
+  it("a failed batch: says how many were missed, next to the no-match line", async () => {
+    const result = await report(ADDRESS, ELSEWHERE, 150, [0]);
+    const note =
+      "We could not read 10 of the 101 transactions we meant to read in detail, so this result may have missed connections or a listed address.";
+    expect(result.unreadNote).toBe(note);
+    expect(buildTrustCheckCard(result).unreadNote).toBe(note);
+    expect(result.warnings).toEqual([note, ...PLAIN_LIMITATIONS]);
+    expect(fact(result, "activity-summary")).toBe(`We listed 150 transactions. ${note}`);
+    expect(result.sanctionsScreening?.summary).toContain("in what we could check");
+    expect(result.sanctionsScreening?.summary).toContain(note);
+    expect(fact(result, "exposure-summary")).toBe(result.sanctionsScreening?.summary);
+    // The verdict itself is unchanged.
+    expect(result.executiveVerdict?.verdict).toBe("low_risk");
+  });
+
+  it("a failed first transaction: does not say there was no sender", async () => {
+    const result = await report(ADDRESS, ELSEWHERE, 150, [10]);
+    expect(result.unreadNote).toContain("could not read 1 of the 101 transactions");
+    expect(fact(result, "funding-assessment")).toBe(
+      "We could not read the first transaction, so its sender is not known.",
+    );
   });
 
   it("green: says no match, in one sentence", async () => {
