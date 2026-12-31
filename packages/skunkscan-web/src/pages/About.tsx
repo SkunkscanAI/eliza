@@ -12,11 +12,11 @@ const PRINCIPLES = [
   },
   {
     title: "Smaller and verified beats bigger and assumed",
-    body: "The known-infrastructure and exchange registries only include entries independently verified against the source itself - an exchange's own published reserve addresses, not a third-party list trusted blind. That means coverage is narrower than it could be with that corner cut. That trade is worth it.",
+    body: "We label an address as an exchange only when we can check that against what the exchange itself has published. We do not copy someone else's list without checking it. This means we recognise fewer addresses than we could. That trade is worth it.",
   },
   {
     title: "You are told what isn't covered",
-    body: "Coverage has real, disclosed gaps - some structural (Bitcoin has no fungible-token standard), some partially built (SkunkScan self-hosts the US Treasury's OFAC sanctions list, but EU/UK/UN sanctions lists and commercial adverse-media screening aren't connected yet). Better that you see the honest edge of what is known than assume silence means \"nothing to worry about.\"",
+    body: "Some things are not covered, and we say which. Bitcoin has no tokens the way some other networks do, so some parts of a report do not apply. We keep our own copy of the US Treasury's OFAC sanctions list, but we do not check EU, UK or UN sanctions lists, or news reports. It is better that you know where our checks stop than assume that silence means \"nothing to worry about.\"",
   },
 ];
 

@@ -38,7 +38,7 @@ const FAQ_ITEMS = [
   {
     question: "Do you check sanctions lists?",
     answer:
-      "Yes, partially. We keep a copy of the US Treasury's OFAC sanctions list on our own server and check Bitcoin addresses against it. If the list can't be loaded, the result says \"Screening unavailable\" instead of \"No sanctions match.\" EU, UK, and UN sanctions lists aren't connected yet - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
+      "Yes, partially. We keep a copy of the US Treasury's OFAC sanctions list on our own server and check Bitcoin addresses against it. If the list can't be loaded, the result says \"Screening unavailable\" instead of \"No sanctions match.\" EU, UK, and UN sanctions lists are not checked - see How It Works for exactly why. A \"no match\" result means \"not found on the OFAC list we checked,\" not \"cleared by every sanctions authority.\"",
   },
 ];
 

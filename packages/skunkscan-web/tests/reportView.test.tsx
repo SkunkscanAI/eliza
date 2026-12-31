@@ -136,3 +136,18 @@ test("a Bitcoin pattern alert never says we detect scams", () => {
   );
   expect(html).not.toContain("known scam");
 });
+
+test("the Relationships heading is in plain words", () => {
+  const heading = (relationshipCount: number, knownInfrastructureCount: number) =>
+    render("bitcoin", {
+      ...report("no_match", "low_risk", "headline"),
+      relationships: { relationshipCount, knownInfrastructureCount, relationships: [], notes: [] },
+    });
+  expect(heading(6, 2)).toContain(
+    "6 addresses counted (2 recognised exchange addresses are shown but not counted)",
+  );
+  expect(heading(1, 1)).toContain(
+    "1 address counted (1 recognised exchange address is shown but not counted)",
+  );
+  expect(heading(3, 0)).toContain("3 addresses counted</p>");
+});
